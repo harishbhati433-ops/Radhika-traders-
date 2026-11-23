@@ -16,6 +16,7 @@ import { Wallet, TrendingUp, ArrowDownToLine, Clock, Copy, ArrowRight, ShieldAle
 import { ScratchCards } from "../../components/ScratchCards";
 import { BonusWalletCard } from "../../components/BonusWalletCard";
 import { PanApplyCard } from "../../components/PanApplyCard";
+import { EbookCard } from "../../components/EbookCard";
 import { useT } from "../../lib/i18n";
 import { useFestival } from "../../lib/festival";
 import { FestivalDashHero, FestivalCampaigns } from "../../components/FestivalTheme";
@@ -91,6 +92,7 @@ export default function CustomerDashboard() {
 
       <div className="mt-6"><ReferEarnSection code={user?.referral_code} /></div>
       <PanApplyCard />
+      <div className="mt-6"><EbookCard compact /></div>
 
       {fest && campaigns.length > 0 && <div className="mt-6"><FestivalCampaigns fest={fest} campaigns={campaigns} fileUrl={fileUrl} /></div>}
 

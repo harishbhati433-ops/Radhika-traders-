@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, Megaphone, Tag, Users, ArrowDownToLine, Image, ShieldCheck, ShieldAlert, Send, ClipboardList, Lock, FolderUp, Gift, UserCog, History, Wallet, Headphones, CalendarCheck, Camera, MailCheck, PartyPopper, CircleDashed } from "lucide-react";
+import { CreditCard, LayoutDashboard, Megaphone, Tag, Users, ArrowDownToLine, Image, ShieldCheck, ShieldAlert, Send, ClipboardList, Lock, FolderUp, Gift, UserCog, History, Wallet, Headphones, CalendarCheck, Camera, MailCheck, PartyPopper, CircleDashed, BookOpen } from "lucide-react";
 
 export const adminNav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, adminOnly: true },
@@ -22,6 +22,7 @@ export const adminNav = [
   { to: "/admin/activity-logs", label: "Activity Logs", icon: History, group: "Team & HR", adminOnly: true },
   { to: "/admin/contact", label: "Contact & Support", icon: Headphones, group: "Website & Settings", adminOnly: true },
   { to: "/admin/team", label: "About & Team", icon: Camera, group: "Website & Settings", adminOnly: true },
+  { to: "/admin/ebook", label: "Free E-book", icon: BookOpen, group: "Website & Settings", adminOnly: true },
   { to: "/admin/attendance", label: "Attendance & Salary", icon: CalendarCheck, group: "Team & HR", adminOnly: true },
   { to: "/admin/employee-kyc", label: "Employee KYC", icon: ShieldCheck, group: "Team & HR", adminOnly: true },
   { to: "/employee/attendance", label: "My Attendance", icon: CalendarCheck, employeeOnly: true },

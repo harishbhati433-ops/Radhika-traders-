@@ -3,6 +3,7 @@ import { DashboardLayout } from "../../components/DashboardLayout";
 import { customerNav } from "./nav";
 import api from "../../lib/api";
 import { toast } from "sonner";
+import { EbookCard } from "../../components/EbookCard";
 import { FolderDown, Download, Clock, FileSpreadsheet, FileText, Image as ImageIcon, File, CheckCircle2, Loader2 } from "lucide-react";
 
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -33,6 +34,7 @@ export default function Reports() {
 
   return (
     <DashboardLayout nav={customerNav} title="Reports & Files">
+      <div className="mb-6"><EbookCard /></div>
       <p className="mb-4 text-sm text-slate-500">Files shared with you by Radhika Traders — statements, reports, payout sheets. Each file is available for <b>7 days</b> from the date it is shared, then removed automatically.</p>
       <div className="space-y-2" data-testid="reports-list">
         {list && list.length === 0 && <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500" data-testid="reports-empty"><FolderDown className="mx-auto mb-2 h-8 w-8 text-slate-300" /> No files shared with you right now.</div>}

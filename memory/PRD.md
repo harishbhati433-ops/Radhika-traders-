@@ -915,3 +915,9 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - Admin PAN Attempts now shows a Source column (Customer / Homepage visitor) with name + mobile for guests.
 - PAN attempts export: `GET /api/admin/pan-attempts/export?format=xlsx|csv` (Name, Mobile, Source, Tried, Times, Last IST); Excel/CSV buttons on Admin PAN Card Attempts page.
 - PAN attempts page: quick filters Today / This Week / This Month / This Year / Custom (from–to) + name/mobile search; list filters client-side, export passes `date_from`, `date_to`, `q` to backend.
+
+## 2026-06 — Free Hindi E-book "बचत और निवेश गाइड" (12 chapters)
+- Content defaults in `backend/ebook_content.py`; admin-editable (settings key `ebook`): title, subtitle, founder message, chapters (body markup: blank line = paragraph, "- " bullet, "1." step, "टिप:/सलाह:/चेतावनी:" highlight box), visible toggle, "Restore default" (soft: resets doc to defaults).
+- PDF: `backend/ebook_routes.py` renders via PyMuPDF Story + Hind Devanagari font (`backend/fonts/Hind-*.ttf`, correct Hindi shaping), dark cover, founder page, TOC, chapter pages, footer + page numbers. Cached on disk `backend/generated/ebook_<hash>.pdf` (rebuilt only when content changes, atomic write; ~0.5s build, lazy import).
+- Endpoints: `GET /api/ebook/public` (meta), `GET /api/ebook/pdf` (customer auth, tracks `ebook_downloads`), `GET/PUT /api/admin/ebook`, `GET /api/admin/ebook/pdf` (preview), `POST /api/admin/ebook/reset`.
+- UI: `EbookCard.jsx` on customer Reports & Files (full) + Dashboard (compact); Admin → Website & Settings → "Free E-book" (`AdminEbook.jsx`): stats (readers/downloads/recent), editor, preview, save & rebuild.

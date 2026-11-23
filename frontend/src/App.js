@@ -83,6 +83,7 @@ const AdminActivityLogs = lazy(() => import("./pages/admin/AdminActivityLogs"));
 const AdminWallets = lazy(() => import("./pages/admin/AdminWallets"));
 const AdminContact = lazy(() => import("./pages/admin/AdminContact"));
 const AdminTeam = lazy(() => import("./pages/admin/AdminTeam"));
+const AdminEbook = lazy(() => import("./pages/admin/AdminEbook"));
 const AdminAttendance = lazy(() => import("./pages/admin/AdminAttendance"));
 const AdminEmployeeKyc = lazy(() => import("./pages/admin/AdminEmployeeKyc"));
 const AdminSuspicious = lazy(() => import("./pages/admin/AdminSuspicious"));
@@ -228,6 +229,7 @@ function App() {
             <Route path="/admin/wallets" element={A(<AdminWallets />, "payments")} />
             <Route path="/admin/contact" element={A(<AdminContact />)} />
             <Route path="/admin/team" element={A(<AdminTeam />)} />
+            <Route path="/admin/ebook" element={A(<AdminEbook />)} />
             <Route path="/admin/attendance" element={A(<AdminAttendance />)} />
             <Route path="/admin/employee-kyc" element={A(<AdminEmployeeKyc />)} />
             <Route path="/admin/suspicious-signups" element={A(<AdminSuspicious />)} />
