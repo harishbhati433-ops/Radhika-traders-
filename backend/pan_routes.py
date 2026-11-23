@@ -72,15 +72,20 @@ def build_router(db, get_current_user, require_admin) -> APIRouter:
         return out
 
     @r.get("/admin/pan-attempts/export")
-    async def pan_attempts_export(format: str = "xlsx", admin: dict = Depends(require_admin)):
+    async def pan_attempts_export(format: str = "xlsx", date_from: str = "", date_to: str = "", q: str = "", admin: dict = Depends(require_admin)):
         import csv, io
         from fastapi.responses import StreamingResponse
         rows = await pan_attempts(Response(), admin)
         ist = timezone(timedelta(hours=5, minutes=30))
         fmt = lambda s: datetime.fromisoformat(s).astimezone(ist).strftime("%d-%m-%Y %H:%M") if s else ""
+        day = lambda s: datetime.fromisoformat(s).astimezone(ist).strftime("%Y-%m-%d") if s else ""
+        ql = q.strip().lower()
+        rows = [x for x in rows if (not date_from or day(x["last_at"]) >= date_from) and (not date_to or day(x["last_at"]) <= date_to)
+                and (not ql or ql in x["name"].lower() or ql in x["mobile"])]
         cols = ["Name", "Mobile", "Source", "Tried", "Times", "Last (IST)"]
         data = [{"Name": x["name"], "Mobile": x["mobile"], "Source": "Homepage visitor" if x["source"] == "homepage" else "Customer", "Tried": ", ".join(x["providers"]), "Times": x["count"], "Last (IST)": fmt(x["last_at"])} for x in rows]
-        fname = f"pan_attempts_{datetime.now(ist).strftime('%d-%m-%Y')}"
+        label = f"{date_from or 'start'}_to_{date_to or 'today'}" if (date_from or date_to) else datetime.now(ist).strftime("%d-%m-%Y")
+        fname = f"pan_attempts_{label}"
         hdrs = {"X-Row-Count": str(len(data))}
         if format == "csv":
             sio = io.StringIO()
