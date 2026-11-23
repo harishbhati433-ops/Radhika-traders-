@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 PROVIDERS = {
     "epan": {"label": "Free Instant e-PAN (Income Tax)", "url": "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/instant-e-pan"},
@@ -13,6 +13,11 @@ PROVIDERS = {
 
 class PanClickIn(BaseModel):
     provider: str
+
+
+class PanLeadIn(PanClickIn):
+    name: str = Field(..., min_length=1, max_length=80)
+    mobile: str = Field(..., min_length=10, max_length=15)
 
 
 def build_router(db, get_current_user, require_admin) -> APIRouter:
@@ -28,11 +33,17 @@ def build_router(db, get_current_user, require_admin) -> APIRouter:
         return [{"key": k, **v} for k, v in PROVIDERS.items()]
 
     @r.post("/pan/click/public", status_code=202)
-    async def pan_click_public(body: PanClickIn):
+    async def pan_click_public(body: PanLeadIn):
         if body.provider not in PROVIDERS:
             raise HTTPException(status_code=400, detail="Unknown provider")
+        name = " ".join(body.name.split())
+        mobile = "".join(ch for ch in body.mobile if ch.isdigit())[-10:]
+        if len(name) < 2:
+            raise HTTPException(status_code=400, detail="Please enter your name")
+        if len(mobile) != 10 or mobile[0] not in "6789":
+            raise HTTPException(status_code=400, detail="Enter a valid 10-digit mobile number")
         now = datetime.now(timezone.utc).isoformat()
-        await db.pan_attempts.update_one({"user_id": "homepage"}, {"$set": {"last_at": now, "last_provider": body.provider}, "$setOnInsert": {"first_at": now}, "$inc": {"count": 1, f"by.{body.provider}": 1}}, upsert=True)
+        await db.pan_attempts.update_one({"user_id": f"guest:{mobile}"}, {"$set": {"last_at": now, "last_provider": body.provider, "guest_name": name, "guest_mobile": mobile}, "$setOnInsert": {"first_at": now}, "$inc": {"count": 1, f"by.{body.provider}": 1}}, upsert=True)
         return {"ok": True}
 
     @r.post("/pan/click", status_code=202)
@@ -49,8 +60,15 @@ def build_router(db, get_current_user, require_admin) -> APIRouter:
         rows = await db.pan_attempts.find({}, {"_id": 0}).sort("last_at", -1).to_list(2000)
         ids = [ObjectId(x["user_id"]) for x in rows if ObjectId.is_valid(x["user_id"])]
         users = {str(u["_id"]): u for u in await db.users.find({"_id": {"$in": ids}}, {"name": 1, "mobile": 1}).to_list(2000)}
-        return [{"user_id": x["user_id"], "name": users.get(x["user_id"], {}).get("name", "Homepage visitors (not logged in)"), "mobile": users.get(x["user_id"], {}).get("mobile", ""),
-                 "last_at": x["last_at"], "count": x.get("count", 1), "providers": [PROVIDERS[k]["label"].split(" (")[0] for k in (x.get("by") or {}) if k in PROVIDERS]}
-                for x in rows if x["user_id"] in users or x["user_id"] == "homepage"]
+        out = []
+        for x in rows:
+            guest = x["user_id"].startswith("guest:")
+            u = users.get(x["user_id"])
+            if not u and not guest:
+                continue
+            out.append({"user_id": x["user_id"], "name": x.get("guest_name", "") if guest else u.get("name", "—"), "mobile": x.get("guest_mobile", "") if guest else u.get("mobile", ""),
+                        "source": "homepage" if guest else "customer", "last_at": x["last_at"], "count": x.get("count", 1),
+                        "providers": [PROVIDERS[k]["label"].split(" (")[0] for k in (x.get("by") or {}) if k in PROVIDERS]})
+        return out
 
     return r

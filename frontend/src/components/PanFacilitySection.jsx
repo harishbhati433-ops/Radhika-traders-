@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CreditCard, Zap, Building2, ExternalLink, BadgeCheck, Clock3, FileCheck2 } from "lucide-react";
 import api from "../lib/api";
+import { PanLeadDialog } from "./PanLeadDialog";
 
 const META = {
   epan: { icon: Zap, tag: "100% FREE", sub: "Aadhaar OTP se sirf 10 minute mein · Income Tax Dept. ka official portal", tone: "from-emerald-600 to-emerald-800", badge: "bg-amber-400 text-slate-950" },
@@ -11,9 +12,10 @@ const POINTS = [[BadgeCheck, "Sarkari official portals — koi agent, koi extra 
 // Public homepage section — free PAN card facility (links tracked anonymously for admin)
 export function PanFacilitySection() {
   const [links, setLinks] = useState([]);
+  const [active, setActive] = useState(null);
   useEffect(() => { api.get("/pan/links/public").then(({ data }) => setLinks(data)).catch(() => {}); }, []);
   if (!links.length) return null;
-  const go = (l) => { api.post("/pan/click/public", { provider: l.key }).catch(() => {}); window.open(l.url, "_blank", "noopener"); };
+  const go = (l) => setActive(l);
   return (
     <section className="relative overflow-hidden bg-[#0B0F17] text-white" data-testid="home-pan-facility">
       <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-emerald-600/20 blur-3xl" />
@@ -46,6 +48,7 @@ export function PanFacilitySection() {
           })}
         </div>
       </div>
+      <PanLeadDialog link={active} onClose={() => setActive(null)} />
     </section>
   );
 }

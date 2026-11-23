@@ -909,3 +909,7 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 ## 2026-06 — Free PAN Card Facility on homepage
 - `components/PanFacilitySection.jsx` (Home.jsx, after Zero-investment strip): dark premium section, Hindi headline, 3 trust points, two cards (Instant e-PAN 100% FREE / NSDL physical card) → open official portals in new tab.
 - Backend `pan_routes.py`: public `GET /api/pan/links/public`, anonymous `POST /api/pan/click/public` (aggregated under user_id "homepage", shown in Admin PAN Attempts as "Homepage visitors (not logged in)").
+
+## 2026-06 — Homepage PAN: name + mobile popup (Option C)
+- `PanLeadDialog.jsx`: clicking a homepage PAN card opens a dialog (name + 10-digit mobile, no OTP/password) → `POST /api/pan/click/public` saves lead as `pan_attempts.user_id = "guest:<mobile>"` → official portal opens in new tab; values remembered in localStorage; CTA to /app/signup inside dialog.
+- Admin PAN Attempts now shows a Source column (Customer / Homepage visitor) with name + mobile for guests.
