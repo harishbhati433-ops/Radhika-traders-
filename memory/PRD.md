@@ -905,3 +905,7 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - `LeaderCard` (About.jsx): on mobile the photo now renders at natural aspect ratio (full photo visible); desktop unchanged (cover fill).
 - SEO: About title/description now include "Harish Bhati & Radha Rajput" (RouteSeo + dynamic from API); JSON-LD `@graph` (Organization + Person for each profile + AboutPage) injected on /about; static Organization JSON-LD (founder Harish Bhati, employee Radha Rajput) in `public/index.html`; sitemap /about priority 0.8 + lastmod.
 - Note for user: Google indexing takes days–weeks; submit /about in Search Console after re-publish.
+
+## 2026-06 — Free PAN Card Facility on homepage
+- `components/PanFacilitySection.jsx` (Home.jsx, after Zero-investment strip): dark premium section, Hindi headline, 3 trust points, two cards (Instant e-PAN 100% FREE / NSDL physical card) → open official portals in new tab.
+- Backend `pan_routes.py`: public `GET /api/pan/links/public`, anonymous `POST /api/pan/click/public` (aggregated under user_id "homepage", shown in Admin PAN Attempts as "Homepage visitors (not logged in)").
