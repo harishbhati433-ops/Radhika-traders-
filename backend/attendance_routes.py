@@ -263,8 +263,10 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
         bonus, incentive = float(adj.get("bonus") or 0), float(adj.get("incentive") or 0)
         advance, manual_ded = float(adj.get("advance") or 0), float(adj.get("deduction") or 0)
         final = round(monthly + sunday_extra + bonus + incentive - attendance_deduction - advance - manual_ded - date_ded_total, 2)
-        earned_to_date = round(per_day * s["paid_days"] + sunday_extra + bonus + incentive - advance - manual_ded - date_ded_total, 2)
         in_progress = today[:7] == month
+        # Earned till today: days actually paid so far (incl. Sundays) × daily rate, never above the full-month base after deductions; a finished month earns exactly its final.
+        base_to_date = min(round(per_day * s["paid_days"], 2), round(monthly - attendance_deduction, 2)) if in_progress else round(monthly - attendance_deduction, 2)
+        earned_to_date = round(base_to_date + sunday_extra + bonus + incentive - advance - manual_ded - date_ded_total, 2)
         payable_now = min(earned_to_date, final) if in_progress else final  # what the employee is owed as of today (days present so far)
         return {"employee_id": eid, "employee_name": emp.get("name"), "employee_code": emp.get("employee_code", ""), "username": emp.get("original_username") or emp.get("username"),
                 "month": month, "monthly_salary": monthly, "per_day": round(per_day, 2), **s, "earned": round(monthly - attendance_deduction, 2), "earned_to_date": earned_to_date, "payable_now": payable_now, "in_progress": in_progress,
@@ -460,6 +462,26 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
                 "policy": ap.employee_policy(await db.users.find_one({"_id": ObjectId(emp["id"])}, {"attendance_mode": 1}) if ObjectId.is_valid(emp["id"]) else None)}
 
     # ---------------- Admin ----------------
+    def absent_row(eid, e, d):
+        # No record for the day: Sunday → paid weekly off; today before auto-close → "not in yet"; before joining → not joined; otherwise absent (1 day deducted)
+        today_, now_ist = ist_today(), now_utc().astimezone(IST)
+        joined = (e.get("joining_date") or e.get("created_at") or "")[:10]
+        if is_sunday(d):
+            st, ded, pf = "weekly_off", None, 1
+        elif joined and d < joined:
+            st, ded, pf = "not_joined", None, None
+        elif d == today_ and (now_ist.hour, now_ist.minute) < ot.auto_close():
+            st, ded, pf = "not_in", None, None
+        else:
+            pd_ = per_day_of(e, d[:7])
+            st, ded, pf = "absent", (round(pd_, 2) if pd_ else None), 0
+        return {"id": "", "employee_id": eid, "date": d, "status": st, "status_label": {"weekly_off": "Weekly Off (Paid)", "not_in": "Not in yet", "not_joined": "Not Joined"}.get(st, "Absent"), "check_in_time": "", "check_out_time": "", "hours": None, "duration": "", "late": False, "late_minutes": 0, "extra_minutes": 0,
+                "adjusted_minutes": 0, "short_minutes": None, "paid_fraction": pf, "deduction": ded, "note": "", "virtual": True,
+                "employee_name": e.get("name"), "employee_code": e.get("employee_code", ""), "username": e.get("username")}
+
+    def is_active(e: dict) -> bool:
+        return e.get("account_status", "active") not in ("disabled", "inactive")
+
     @r.get("/admin/attendance")
     async def admin_attendance(date: Optional[str] = None, month: Optional[str] = None, employee_id: Optional[str] = None, status: Optional[str] = None, admin: dict = Depends(require_admin)):
         await auto_close_stale()
@@ -475,21 +497,7 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
         emps = await employees()
         items = await db.attendance.find(q).sort([("date", -1), ("employee_id", 1)]).to_list(5000)
         rows = [out(a, emps.get(a["employee_id"]), per_day_of(emps[a["employee_id"]], a["date"][:7])) for a in items if a["employee_id"] in emps]
-
-        def absent_row(eid, e, d):
-            # No record for the day: Sunday → paid weekly off; today before auto-close → "not in yet"; otherwise absent (1 day deducted)
-            today_, now_ist = ist_today(), now_utc().astimezone(IST)
-            if is_sunday(d):
-                st, ded, pf = "weekly_off", None, 1
-            elif d == today_ and (now_ist.hour, now_ist.minute) < ot.auto_close():
-                st, ded, pf = "not_in", None, None
-            else:
-                pd_ = per_day_of(e, d[:7])
-                st, ded, pf = "absent", (round(pd_, 2) if pd_ else None), 0
-            return {"id": "", "employee_id": eid, "date": d, "status": st, "status_label": {"weekly_off": "Weekly Off", "not_in": "Not in yet"}.get(st, "Absent"), "check_in_time": "", "check_out_time": "", "hours": None, "duration": "", "late": False, "late_minutes": 0, "extra_minutes": 0,
-                    "adjusted_minutes": 0, "short_minutes": None, "paid_fraction": pf, "deduction": ded, "note": "", "virtual": True,
-                    "employee_name": e.get("name"), "employee_code": e.get("employee_code", ""), "username": e.get("username")}
-        active = {eid for eid, e in emps.items() if e.get("account_status", "active") not in ("disabled", "inactive")}
+        active = {eid for eid, e in emps.items() if is_active(e)}
         if date and not status:  # show active employees with no record as Absent for that day
             have = {a["employee_id"] for a in items}
             for eid, e in emps.items():
@@ -714,12 +722,25 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
         for p in pubs:
             r_ = employee_view(await salary_row(full, p["month"], ist_today()))
             out_rows.append({k: r_[k] for k in ("month", "monthly_salary", "per_day", "present", "late", "short_hours", "half_day", "absent", "paid_leave", "unpaid_leave", "weekly_off", "holiday", "sunday_worked",
-                                                 "sunday_extra", "attendance_deduction", "manual_adjustment", "net_payable", "paid_days", "in_progress", "as_of", "payment_status", "payment_date", "published_at", "utr", "proof_url")} | {"bonus_incentive": round(r_["bonus"] + r_["incentive"], 2)})
+                                                 "sunday_extra", "attendance_deduction", "manual_adjustment", "net_payable", "paid_days", "in_progress", "as_of", "payment_status", "payment_date", "published_at", "utr", "proof_url", "earned_to_date")} | {"bonus_incentive": round(r_["bonus"] + r_["incentive"], 2), "month_total": r_["net_payable"] if not r_["in_progress"] else (await salary_row(full, p["month"], ist_today()))["net_payable"]})
         return {"items": out_rows}
     @r.get("/admin/attendance/export")
     async def export_attendance(format: str = "xlsx", date: Optional[str] = None, month: Optional[str] = None, employee_id: Optional[str] = None, admin: dict = Depends(require_admin)):
         data = await admin_attendance(date=date, month=month, employee_id=employee_id, status=None, admin=admin)
         rows = [{**a, "status_label": label(a)} for a in data["items"]]
+        if month and not date:
+            # Monthly report = full calendar: every date from the 1st till today/month-end, Sundays as paid weekly off, missing working days as Absent.
+            emps = await employees()
+            targets = {employee_id: emps[employee_id]} if employee_id and employee_id in emps else {k: v for k, v in emps.items() if is_active(v)}
+            have = {(a["employee_id"], a["date"]) for a in rows}
+            y, m = int(month[:4]), int(month[5:7])
+            last_day = min(calendar.monthrange(y, m)[1], int(ist_today()[8:10])) if ist_today()[:7] == month else (calendar.monthrange(y, m)[1] if month < ist_today()[:7] else 0)
+            for eid, e in targets.items():
+                for d in range(1, last_day + 1):
+                    ds = f"{month}-{d:02d}"
+                    if (eid, ds) not in have:
+                        rows.append(absent_row(eid, e, ds))
+            rows.sort(key=lambda a: (a["date"], a.get("employee_name") or ""), reverse=True)
         tag = date or month or "all"
         title = f"{'Daily' if date else 'Monthly' if month else ''} Attendance {tag}" + (f" — {rows[0]['employee_name']}" if employee_id and rows else "")
         return export(rows, ATT_COLS, title.strip(), format, f"attendance_{tag}")
@@ -841,15 +862,31 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
         emp = (await employees([employee_id])).get(employee_id)
         if not emp:
             raise HTTPException(status_code=404, detail="Employee not found")
+        return await build_slip(emp, month, format)
+
+    @r.get("/employee/salary/slip")
+    async def my_salary_slip(month: str, format: str = "pdf", emp: dict = Depends(require_employee)):
+        """Employees can download the slip only for months the admin has published."""
+        pub = await db.salary_adjustments.find_one({"employee_id": emp["id"], "month": month, "published": True})
+        if not pub:
+            raise HTTPException(status_code=403, detail="This month's salary has not been published yet.")
+        full = await db.users.find_one({"_id": ObjectId(emp["id"])})
+        return await build_slip(full, month, format)
+
+    async def build_slip(emp: dict, month: str, format: str):
+        employee_id = str(emp["_id"])
         row = await salary_row(emp, month, ist_today())
+        as_of = datetime.strptime(row["as_of"], "%Y-%m-%d").strftime("%d %b %Y")
         fields = [("Employee Name", row["employee_name"]), ("Employee ID", row["employee_code"]), ("Salary Month", month), ("Base Monthly Salary", f"₹{row['monthly_salary']:,.2f}"), ("Daily Salary Rate (÷30)", f"₹{row['per_day']:,.2f}"),
                   ("Present Days (7h+)", row["present"] + row["late"]), ("Short-Hour Days", row["short_hours"]), ("Total Short Minutes", row["short_minutes_total"]), ("Half Days", row["half_day"]),
                   ("Absent Days", row["absent"]), ("Paid Leave", row["paid_leave"]), ("Unpaid Leave", row["unpaid_leave"]), ("Weekly Off (Sunday, paid)", row["weekly_off"]), ("Holiday", row["holiday"]),
                   ("Checkout Missing (unpaid, pending review)", row["checkout_missing"]), ("Sunday Worked", row["sunday_worked"]), ("Sunday Extra (+)", f"₹{row['sunday_extra']:,.2f}"),
                   ("Attendance Deduction (−)", f"₹{row['attendance_deduction']:,.2f}"), ("Bonus / Incentive (+)", f"₹{row['bonus'] + row['incentive']:,.2f}"),
                   ("Manual Salary Adjustment (−)", f"₹{row['manual_adjustment']:,.2f}"),
-                  ("Final Payable Salary", f"₹{row['net_payable']:,.2f}"), ("Payment Status", row["payment_status"].title()), ("Payment Date", row["payment_date"] or "—")]
-        net_i = next(i for i, f in enumerate(fields) if f[0] == "Final Payable Salary")
+                  (f"Earned Salary Till Today (as of {as_of}, {row['paid_days']:g} paid days)", f"₹{row['earned_to_date']:,.2f}"),
+                  ("Final Payable Salary (Month)" + (" — projected, month running" if row["in_progress"] else ""), f"₹{row['net_payable']:,.2f}"), ("Payment Status", row["payment_status"].title()), ("Payment Date", row["payment_date"] or "—")]
+        net_i = next(i for i, f in enumerate(fields) if f[0].startswith("Final Payable Salary"))
+        earned_i = net_i - 1
         if format == "pdf":
             from reportlab.lib.pagesizes import A4
             from reportlab.lib import colors
@@ -859,16 +896,17 @@ def build_router(db, require_admin, require_employee, log_activity) -> APIRouter
             from reportlab.pdfbase.ttfonts import TTFont
             buf = io.BytesIO()
             try:
-                pdfmetrics.registerFont(TTFont("DV", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
-                pdfmetrics.registerFont(TTFont("DVB", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+                pdfmetrics.registerFont(TTFont("DV", "/usr/share/fonts/truetype/freefont/FreeSans.ttf"))
+                pdfmetrics.registerFont(TTFont("DVB", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"))
                 font, fontb = "DV", "DVB"
             except Exception:
                 font, fontb = "Helvetica", "Helvetica-Bold"
                 fields = [(k, str(v).replace("₹", "Rs ")) for k, v in fields]
             st = getSampleStyleSheet()
-            t = Table([[k, str(v)] for k, v in fields], colWidths=[220, 220])
-            t.setStyle(TableStyle([("FONTNAME", (0, 0), (-1, -1), font), ("FONTNAME", (0, 0), (0, -1), fontb), ("FONTSIZE", (0, 0), (-1, -1), 10), ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
-                                   ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]), ("BACKGROUND", (0, net_i), (-1, net_i), colors.HexColor("#FEF3C7")), ("FONTNAME", (0, net_i), (-1, net_i), fontb), ("PADDING", (0, 0), (-1, -1), 7)]))
+            t = Table([[k, str(v)] for k, v in fields], colWidths=[300, 160])
+            t.setStyle(TableStyle([("FONTNAME", (0, 0), (-1, -1), font), ("FONTNAME", (0, 0), (0, -1), fontb), ("FONTSIZE", (0, 0), (-1, -1), 9.5), ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+                                   ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]), ("BACKGROUND", (0, earned_i), (-1, earned_i), colors.HexColor("#FFEDD5")), ("FONTNAME", (0, earned_i), (-1, earned_i), fontb),
+                                   ("BACKGROUND", (0, net_i), (-1, net_i), colors.HexColor("#FEF3C7")), ("FONTNAME", (0, net_i), (-1, net_i), fontb), ("PADDING", (0, 0), (-1, -1), 7)]))
             SimpleDocTemplate(buf, pagesize=A4, topMargin=36).build([Paragraph("<b>Radhika Traders</b> — Salary Slip", st["Title"]), Paragraph(f"Agar, Madhya Pradesh · Generated {now_utc().astimezone(IST).strftime('%d %b %Y')}", st["Normal"]), Spacer(1, 14), t,
                                                                      Spacer(1, 24), Paragraph("This is a system-generated salary slip.", st["Italic"])])
             buf.seek(0)

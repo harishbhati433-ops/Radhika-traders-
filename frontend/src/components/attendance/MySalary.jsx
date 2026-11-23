@@ -1,7 +1,22 @@
 import { useEffect, useState } from "react";
 import api, { fileUrl } from "../../lib/api";
-import { IndianRupee, Lock, Receipt } from "lucide-react";
+import { IndianRupee, Lock, Receipt, Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { inr } from "./shared";
+
+function SlipButton({ month }) {
+  const [busy, setBusy] = useState(false);
+  const dl = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.get("/employee/salary/slip", { params: { month, format: "pdf" }, responseType: "blob" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = `salary_slip_${month}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    } catch { toast.error("Slip download nahi ho paaya — thodi der baad try karein"); }
+    finally { setBusy(false); }
+  };
+  return <button type="button" onClick={dl} disabled={busy} data-testid={`my-salary-slip-${month}`} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Download Slip (PDF)</button>;
+}
 
 export function MySalary() {
   const [items, setItems] = useState(null);
@@ -19,7 +34,7 @@ export function MySalary() {
             {s.payment_status === "paid" && (s.utr || s.proof_url) && <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800" data-testid={`my-salary-proof-${s.month}`}>{s.utr && <span>UTR / Ref: <b className="font-mono">{s.utr}</b></span>}{s.proof_url && <a href={fileUrl(s.proof_url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold underline"><Receipt className="h-3 w-3" /> View payment proof</a>}</div>}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
               {s.in_progress ? (
-                <><dt>Earned till date ({s.paid_days} days × {inr(s.per_day)})</dt><dd className="text-right font-mono" data-testid={`my-salary-earned-${s.month}`}>{inr(Math.round(s.paid_days * s.per_day * 100) / 100)}</dd></>
+                <><dt>Earned salary till today ({s.paid_days} paid days)</dt><dd className="text-right font-mono" data-testid={`my-salary-earned-${s.month}`}>{inr(s.earned_to_date)}</dd></>
               ) : (
                 <><dt>Base Salary</dt><dd className="text-right font-mono">{inr(s.monthly_salary)}</dd></>
               )}
@@ -27,9 +42,10 @@ export function MySalary() {
               <dt>Bonus / Incentive</dt><dd className="text-right font-mono text-emerald-700">+{inr(s.bonus_incentive)}</dd>
               {!s.in_progress && <><dt>Attendance Deduction</dt><dd className="text-right font-mono text-rose-700">−{inr(s.attendance_deduction)}</dd></>}
               <dt>Adjustments (advance / deductions)</dt><dd className="text-right font-mono text-rose-700">−{inr(s.manual_adjustment)}</dd>
-              {s.in_progress && <dt className="col-span-2 mt-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-800" data-testid={`my-salary-progress-${s.month}`}>Month still running — this amount covers the days you were present till today. Full-month salary (base {inr(s.monthly_salary)} − attendance deduction {inr(s.attendance_deduction)}) will be finalized by the admin.</dt>}
+              {s.in_progress && <dt className="col-span-2 mt-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-800" data-testid={`my-salary-progress-${s.month}`}>Month still running — this amount covers the days you were present till today. Final Payable Salary (month) is projected at {inr(s.month_total)} and will be finalized by the admin.</dt>}
               <dt className="col-span-2 mt-1 text-[11px] text-slate-400">Present {s.present + s.late} · Half {s.half_day} · Absent {s.absent} · Leave {s.paid_leave}/{s.unpaid_leave} · Weekly off {s.weekly_off}</dt>
             </dl>
+            <div className="mt-3 flex justify-end"><SlipButton month={s.month} /></div>
           </div>
         ))}
       </div>
