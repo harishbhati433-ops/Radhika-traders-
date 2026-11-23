@@ -19,6 +19,8 @@ export const HI = {
   // Navigation
   "Dashboard": "डैशबोर्ड", "Campaigns": "कैंपेन", "My Leads": "मेरी लीड्स", "Wallet": "वॉलेट", "Withdrawals": "पैसे निकालें", "Statements": "स्टेटमेंट",
   "Reports & Files": "रिपोर्ट और फ़ाइलें", "Welcome Letter": "स्वागत पत्र", "Profile & KYC": "प्रोफ़ाइल और KYC", "Signed in as": "लॉगिन:", "Logout": "लॉगआउट",
+  "Coming Soon": "जल्द आ रहा है", "Bill Payments & Recharges": "बिल भुगतान और रिचार्ज", "Electricity, Mobile, DTH, Water & Gas Bills": "बिजली, मोबाइल, DTH, पानी और गैस बिल",
+  "Online Shopping": "ऑनलाइन शॉपिंग", "Explore Products & Shop Online": "प्रोडक्ट देखें और ऑनलाइन खरीदें", "Back to Dashboard": "डैशबोर्ड पर वापस जाएँ",
   "Install App": "ऐप इंस्टॉल करें", "Dark mode": "डार्क मोड", "Light mode": "लाइट मोड",
   // Greetings
   "Good Morning": "शुभ प्रभात", "Good Afternoon": "नमस्ते", "Good Evening": "शुभ संध्या", "Good Night": "शुभ रात्रि",

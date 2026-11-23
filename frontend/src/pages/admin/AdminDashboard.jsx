@@ -13,6 +13,7 @@ import { SignupBonusSetting } from "../../components/SignupBonusSetting";
 import { RewardsSetting } from "../../components/RewardsSetting";
 import { WithdrawalToggleSetting } from "../../components/WithdrawalToggleSetting";
 import { ReferralLimitSetting } from "../../components/ReferralLimitSetting";
+import { ComingSoonSetting } from "../../components/ComingSoonSetting";
 import { AttendanceSummary } from "../../components/attendance/AttendanceSummary";
 import { Megaphone, Radio, PauseCircle, XCircle, Users, Wallet, TrendingUp, ArrowDownToLine, Clock, CheckCircle, IndianRupee, Settings2, Eye } from "lucide-react";
 import { Collapsible } from "../../components/Collapsible";
@@ -75,8 +76,8 @@ export default function AdminDashboard() {
           <div className="mt-6"><Collapsible id="admin-visitors" icon={Eye} title="Website Visitors (Live)" subtitle="Daily unique visitors, page views, online now, traffic chart & date filter" defaultOpen testId="admin-visitors-collapsible"><VisitorStats /></Collapsible></div>
 
           <div className="mt-6 space-y-3">
-            <Collapsible id="admin-settings" icon={Settings2} title="Settings & Bonus Controls" subtitle="Withdrawals · Minimum withdrawal · Refer & Earn limits · Signup Bonus · Scratch Card & Extra Bonus · Refer poster" badge="7 panels" testId="admin-settings-collapsible">
-              <div className="space-y-4"><WithdrawalToggleSetting /><MinWithdrawalSetting /><ReferralLimitSetting /><SignupBonusSetting /><RewardsSetting /><ReferralBonusSetting /><ReferPosterSetting /></div>
+            <Collapsible id="admin-settings" icon={Settings2} title="Settings & Bonus Controls" subtitle="Withdrawals · Minimum withdrawal · Refer & Earn limits · Signup Bonus · Scratch Card & Extra Bonus · Refer poster · Coming Soon services" badge="8 panels" testId="admin-settings-collapsible">
+              <div className="space-y-4"><ComingSoonSetting /><WithdrawalToggleSetting /><MinWithdrawalSetting /><ReferralLimitSetting /><SignupBonusSetting /><RewardsSetting /><ReferralBonusSetting /><ReferPosterSetting /></div>
             </Collapsible>
           </div>
 

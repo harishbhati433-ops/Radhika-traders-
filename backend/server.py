@@ -180,6 +180,8 @@ class SettingsIn(BaseModel):
     withdrawal_dates: Optional[List[int]] = None
     refer_poster_url: Optional[str] = None
     campaign_types: Optional[List[str]] = None
+    bill_pay_visible: Optional[bool] = None
+    shopping_visible: Optional[bool] = None
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -211,6 +213,7 @@ async def get_settings() -> dict:
             "withdrawal_days": [int(d) for d in s.get("withdrawal_days", [])], "withdrawal_dates": [int(d) for d in s.get("withdrawal_dates", [])],
             "refer_poster_url": s.get("refer_poster_url") or "",
             "campaign_types": s.get("campaign_types") or DEFAULT_CAMPAIGN_TYPES,
+            "bill_pay_visible": bool(s.get("bill_pay_visible", True)), "shopping_visible": bool(s.get("shopping_visible", True)),
             **{k: s[k] for k in ("extra_bonus_enabled", "extra_bonus_mode", "extra_bonus_amount", "extra_bonus_percent", "scratch_enabled", "scratch_mode", "scratch_percent", "scratch_amount", "scratch_min", "scratch_max") if k in s}}
 
 
@@ -764,6 +767,10 @@ async def update_settings(body: SettingsIn, admin: dict = Depends(require_admin)
         if not types:
             raise HTTPException(status_code=400, detail="At least one campaign type is required")
         upd["campaign_types"] = types[:60]
+    for k in ("bill_pay_visible", "shopping_visible"):
+        v = getattr(body, k)
+        if v is not None:
+            upd[k] = bool(v)
     if not upd:
         raise HTTPException(status_code=400, detail="Nothing to update")
     await db.settings.update_one({"key": "app"}, {"$set": {**upd, "updated_at": now_iso()}}, upsert=True)

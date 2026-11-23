@@ -21,6 +21,7 @@ import { trackPage, popPrevious, homeFor } from "../lib/navStack";
 import { useFestival } from "../lib/festival";
 import { FestiveStrip, festVars } from "./FestivalTheme";
 import { Fireworks } from "./Fireworks";
+import { ComingSoonLinks } from "./ComingSoonLinks";
 
 function ThemeToggle({ compact }) {
   const [theme, setT] = useState(getTheme());
@@ -140,7 +141,7 @@ export function DashboardLayout({ nav, children, title }) {
           <div className="truncate text-[11px] text-red-200">{isEmp ? `@${user?.username}` : user?.email}</div>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:thin]">{sideLinks}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:thin]">{sideLinks}{isCust && <ComingSoonLinks onNavigate={() => setOpen(false)} />}</div>
       <div className="mt-2 border-t border-slate-100 pt-2">
         {isCust && <div className="mb-1 flex items-center justify-between px-3 py-1.5 lg:hidden"><span className="text-[13px] font-semibold text-slate-600">Language / भाषा</span><LangToggle /></div>}
         <button onClick={doLogout} data-testid="dash-logout" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-red-600 hover:bg-red-50">
