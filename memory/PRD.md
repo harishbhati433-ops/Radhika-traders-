@@ -913,3 +913,4 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 ## 2026-06 — Homepage PAN: name + mobile popup (Option C)
 - `PanLeadDialog.jsx`: clicking a homepage PAN card opens a dialog (name + 10-digit mobile, no OTP/password) → `POST /api/pan/click/public` saves lead as `pan_attempts.user_id = "guest:<mobile>"` → official portal opens in new tab; values remembered in localStorage; CTA to /app/signup inside dialog.
 - Admin PAN Attempts now shows a Source column (Customer / Homepage visitor) with name + mobile for guests.
+- PAN attempts export: `GET /api/admin/pan-attempts/export?format=xlsx|csv` (Name, Mobile, Source, Tried, Times, Last IST); Excel/CSV buttons on Admin PAN Card Attempts page.

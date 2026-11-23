@@ -1,5 +1,5 @@
 """PAN Card apply links for customers (Instant e-PAN / NSDL Protean) + admin list of who tried."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -70,5 +70,24 @@ def build_router(db, get_current_user, require_admin) -> APIRouter:
                         "source": "homepage" if guest else "customer", "last_at": x["last_at"], "count": x.get("count", 1),
                         "providers": [PROVIDERS[k]["label"].split(" (")[0] for k in (x.get("by") or {}) if k in PROVIDERS]})
         return out
+
+    @r.get("/admin/pan-attempts/export")
+    async def pan_attempts_export(format: str = "xlsx", admin: dict = Depends(require_admin)):
+        import csv, io
+        from fastapi.responses import StreamingResponse
+        rows = await pan_attempts(Response(), admin)
+        ist = timezone(timedelta(hours=5, minutes=30))
+        fmt = lambda s: datetime.fromisoformat(s).astimezone(ist).strftime("%d-%m-%Y %H:%M") if s else ""
+        cols = ["Name", "Mobile", "Source", "Tried", "Times", "Last (IST)"]
+        data = [{"Name": x["name"], "Mobile": x["mobile"], "Source": "Homepage visitor" if x["source"] == "homepage" else "Customer", "Tried": ", ".join(x["providers"]), "Times": x["count"], "Last (IST)": fmt(x["last_at"])} for x in rows]
+        fname = f"pan_attempts_{datetime.now(ist).strftime('%d-%m-%Y')}"
+        hdrs = {"X-Row-Count": str(len(data))}
+        if format == "csv":
+            sio = io.StringIO()
+            wr = csv.DictWriter(sio, fieldnames=cols)
+            wr.writeheader(); wr.writerows(data)
+            return Response(content=("\ufeff" + sio.getvalue()).encode("utf-8"), media_type="text/csv", headers={**hdrs, "Content-Disposition": f"attachment; filename={fname}.csv"})
+        from xlsx_util import xlsx_bytes
+        return StreamingResponse(xlsx_bytes(data, cols, sheet="PAN Attempts"), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={**hdrs, "Content-Disposition": f"attachment; filename={fname}.xlsx"})
 
     return r
