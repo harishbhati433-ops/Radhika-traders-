@@ -894,3 +894,9 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 
 ## 2026-06 — PAN links in customer sidebar (accordion)
 - `PanSidebarMenu.jsx` in customer sidebar (desktop + mobile drawer): "Free PAN Card" group → Free Instant e-PAN + NSDL (Protean) PAN, opens in new tab, click tracked via `POST /api/pan/click` (admin PAN attempts list). Tested via screenshot + 202 response.
+
+## 2026-06 — Homepage Key Numbers (₹75L+ Paid to Partners · ₹1Cr+ Annual Turnover · 7+ Years) — admin editable + history
+- `backend/home_stats_routes.py`: `GET /api/home-stats/public`, `GET/PUT /api/admin/home-stats` (settings key `home_stats`; diff-based history in `home_stats_history` collection + activity log).
+- `components/HomeStats.jsx`: premium glass cards, count-up on scroll, 3-col on mobile; used in normal hero (`Home.jsx`) and `FestivalHero` (stats prop). Floating "Paid to partners" card now mirrors the `paid` stat.
+- Admin → Website & Settings → About & Team → top panel "Homepage — Key Numbers" (`pages/admin/AdminHomeStats.jsx`): value/label edit, "₹ Format" (plain number → ₹75L+/₹1Cr+), live preview, Save & publish, change history (who/when/old→new).
+- Old static stats row (₹0 / ₹2,200 / 7+) replaced. Nothing else on the site changed.

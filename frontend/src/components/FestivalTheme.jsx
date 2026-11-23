@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { palette } from "../lib/festival";
 import { FestivalMotif } from "./FestivalMotif";
 import { Fireworks } from "./Fireworks";
+import { HomeStats } from "./HomeStats";
 import { enableSound, toggleSound, isSoundOn, onSoundChange, playBurst } from "../lib/fireworksSound";
 import "../styles/festival.css";
 
@@ -48,7 +49,7 @@ export function festVars(fest) {
   return { "--fest-bg": p.bg, "--fest-accent": p.accent, "--fest-accent2": p.accent2, "--fest-glow": p.glow, "--fest-text": p.text };
 }
 
-export function FestivalHero({ fest }) {
+export function FestivalHero({ fest, stats }) {
   return (
     <section className="fest-hero fest-grain" style={festVars(fest)} data-testid="festival-hero" data-festival={fest.key}>
       <div className="fest-string" aria-hidden="true">{BULBS.map((b, i) => <span key={i} className="fest-bulb" style={{ left: b.left, animationDelay: b.delay }} />)}</div>
@@ -67,6 +68,7 @@ export function FestivalHero({ fest }) {
             <Link to="/signup" data-testid="festival-cta-signup" className="inline-flex items-center gap-2 rounded-full border px-6 py-3 text-sm font-bold transition-colors hover:bg-white/10" style={{ borderColor: "color-mix(in srgb, var(--fest-accent2) 50%, transparent)" }}>Free Partner बनें</Link>
           </div>
           <div className="mt-8 inline-flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-2 shadow-lg"><Logo size="sm" /></div>
+          {stats && <HomeStats stats={stats} />}
         </div>
         <div className="flex justify-center lg:col-span-2"><FestivalMotif fest={fest} /></div>
       </div>

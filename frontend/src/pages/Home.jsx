@@ -7,6 +7,8 @@ import { TeamSection } from "../components/TeamSection";
 import api from "../lib/api";
 import { useFestival } from "../lib/festival";
 import { FestivalHero } from "../components/FestivalTheme";
+import { HomeStats } from "../components/HomeStats";
+import { useHomeStats } from "../lib/homeStats";
 import { ArrowRight, ShieldCheck, Wallet, Users, TrendingUp, Zap, BadgeCheck, IndianRupee, Megaphone, MousePointerClick, Target, Link2, ClipboardList, BarChart3, Handshake } from "lucide-react";
 
 const AGENCY_SERVICES = [
@@ -31,6 +33,8 @@ const ticker = [
 export default function Home() {
   const [campaigns, setCampaigns] = useState([]);
   const fest = useFestival();
+  const stats = useHomeStats();
+  const paid = stats.find((s) => s.key === "paid");
 
   useEffect(() => {
     api.get("/campaigns").then(({ data }) => setCampaigns(data.slice(0, 6))).catch(() => {});
@@ -50,7 +54,7 @@ export default function Home() {
       </div>
 
       {/* Hero (festival theme replaces the default hero while a festival window is active) */}
-      {fest ? <FestivalHero fest={fest} /> : (
+      {fest ? <FestivalHero fest={fest} stats={stats} /> : (
       <section className="relative overflow-hidden bg-[#0B0F17] text-white" data-testid="home-hero">
         <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-red-700/30 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-amber-500/20 blur-3xl" />
@@ -84,14 +88,7 @@ export default function Home() {
             <div className="mt-8 text-sm text-slate-400" data-testid="hero-brand-line">
               <span className="font-display font-bold text-white">Radhika Traders</span> <span className="text-slate-500">|</span> Harish Bhati <span className="mx-1 text-slate-600">·</span> <span className="text-amber-400">Trusted Partner for Financial Growth</span>
             </div>
-            <div className="mt-8 flex gap-8">
-              {[["₹0", "Investment Needed"], ["₹2,200", "Max Payout"], ["7+", "Years in Market"]].map(([v, l]) => (
-                <div key={l}>
-                  <div className="font-display text-2xl font-extrabold text-white">{v}</div>
-                  <div className="text-xs font-medium text-slate-400">{l}</div>
-                </div>
-              ))}
-            </div>
+            <HomeStats stats={stats} />
           </div>
           <div className="relative rt-fade-up" style={{ animationDelay: "120ms" }}>
             <div className="grid grid-cols-3 gap-3">
@@ -111,8 +108,8 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-emerald-100 p-2"><TrendingUp className="h-5 w-5 text-emerald-600" /></div>
                 <div>
-                  <div className="font-mono text-lg font-bold text-emerald-600">₹1,42,500</div>
-                  <div className="text-[11px] text-slate-500">Paid to partners</div>
+                  <div className="font-mono text-lg font-bold text-emerald-600" data-testid="hero-paid-float-value">{paid?.value}</div>
+                  <div className="text-[11px] text-slate-500">{paid?.label}</div>
                 </div>
               </div>
             </div>

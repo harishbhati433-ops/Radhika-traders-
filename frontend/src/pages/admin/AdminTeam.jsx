@@ -10,6 +10,7 @@ import { Switch } from "../../components/ui/switch";
 import { toast } from "sonner";
 import { Loader2, Save, Trash2, ArrowUp, ArrowDown, Eye, EyeOff } from "lucide-react";
 import { AdminAboutContent } from "./AdminAboutContent";
+import { AdminHomeStats } from "./AdminHomeStats";
 
 const TITLE = "Website: About & Team";
 
@@ -41,6 +42,7 @@ export default function AdminTeam() {
 
   return (
     <DashboardLayout nav={adminNav} title={TITLE}>
+      <AdminHomeStats />
       <h2 className="mb-1 font-display text-xl font-bold text-slate-900">About Page — Leadership, Mission & Vision</h2>
       <p className="mb-4 text-sm text-slate-500">Everything below is live on <a href="/about" target="_blank" rel="noreferrer" className="font-semibold text-red-600 underline">radhikatraders.net/about</a> the moment you press Save & publish.</p>
       <AdminAboutContent />
