@@ -69,6 +69,7 @@ const AdminBanners = lazy(() => import("./pages/admin/AdminBanners"));
 const AdminStories = lazy(() => import("./pages/admin/AdminStories"));
 const AdminFestivals = lazy(() => import("./pages/admin/AdminFestivals"));
 const AdminKyc = lazy(() => import("./pages/admin/AdminKyc"));
+const AdminPanAttempts = lazy(() => import("./pages/admin/AdminPanAttempts"));
 const AdminBroadcast = lazy(() => import("./pages/admin/AdminBroadcast"));
 const AdminEmailLog = lazy(() => import("./pages/admin/AdminEmailLog"));
 const AdminLeads = lazy(() => import("./pages/admin/AdminLeads"));
@@ -210,6 +211,7 @@ function App() {
             <Route path="/admin/stories" element={A(<AdminStories />, "campaigns")} />
             <Route path="/admin/festivals" element={A(<AdminFestivals />)} />
             <Route path="/admin/kyc" element={A(<AdminKyc />, "clients")} />
+            <Route path="/admin/pan-attempts" element={A(<AdminPanAttempts />, "clients")} />
             <Route path="/admin/broadcast" element={A(<AdminBroadcast />, "reports")} />
             <Route path="/admin/email-log" element={A(<AdminEmailLog />)} />
             <Route path="/admin/leads" element={A(<AdminLeads />, "leads")} />

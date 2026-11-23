@@ -3796,6 +3796,8 @@ api.include_router(build_leave_router(db, require_admin, _emp_router.require_emp
 api.include_router(build_contact_router(db, require_admin, log_activity))
 api.include_router(build_team_router(db, require_admin, log_activity))
 api.include_router(build_about_router(db, require_admin, log_activity))
+from pan_routes import build_router as build_pan_router  # noqa: E402
+api.include_router(build_pan_router(db, get_current_user, require_admin))
 api.include_router(build_search_router(db, get_current_user, has_perm))
 
 

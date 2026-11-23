@@ -15,6 +15,7 @@ import { timeGreeting, greetingEmoji, capitalizeName } from "../../lib/greeting"
 import { Wallet, TrendingUp, ArrowDownToLine, Clock, Copy, ArrowRight, ShieldAlert } from "lucide-react";
 import { ScratchCards } from "../../components/ScratchCards";
 import { BonusWalletCard } from "../../components/BonusWalletCard";
+import { PanApplyCard } from "../../components/PanApplyCard";
 import { useT } from "../../lib/i18n";
 import { useFestival } from "../../lib/festival";
 import { FestivalDashHero, FestivalCampaigns } from "../../components/FestivalTheme";
@@ -89,6 +90,7 @@ export default function CustomerDashboard() {
       </div>
 
       <div className="mt-6"><ReferEarnSection code={user?.referral_code} /></div>
+      <PanApplyCard />
 
       {fest && campaigns.length > 0 && <div className="mt-6"><FestivalCampaigns fest={fest} campaigns={campaigns} fileUrl={fileUrl} /></div>}
 
