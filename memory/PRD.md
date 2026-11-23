@@ -900,3 +900,8 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - `components/HomeStats.jsx`: premium glass cards, count-up on scroll, 3-col on mobile; used in normal hero (`Home.jsx`) and `FestivalHero` (stats prop). Floating "Paid to partners" card now mirrors the `paid` stat.
 - Admin → Website & Settings → About & Team → top panel "Homepage — Key Numbers" (`pages/admin/AdminHomeStats.jsx`): value/label edit, "₹ Format" (plain number → ₹75L+/₹1Cr+), live preview, Save & publish, change history (who/when/old→new).
 - Old static stats row (₹0 / ₹2,200 / 7+) replaced. Nothing else on the site changed.
+
+## 2026-06 — About page: Radha Rajput mobile photo fix + people SEO
+- `LeaderCard` (About.jsx): on mobile the photo now renders at natural aspect ratio (full photo visible); desktop unchanged (cover fill).
+- SEO: About title/description now include "Harish Bhati & Radha Rajput" (RouteSeo + dynamic from API); JSON-LD `@graph` (Organization + Person for each profile + AboutPage) injected on /about; static Organization JSON-LD (founder Harish Bhati, employee Radha Rajput) in `public/index.html`; sitemap /about priority 0.8 + lastmod.
+- Note for user: Google indexing takes days–weeks; submit /about in Search Console after re-publish.

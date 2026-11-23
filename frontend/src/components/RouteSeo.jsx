@@ -7,7 +7,7 @@ const DEFAULT_DESC = "Radhika Traders — Trusted Partner for Financial Growth. 
 // Public, indexable pages → their own title/description. Everything else (staff panels, customer account pages) is noindex.
 const PUBLIC = {
   "/": { title: `${BRAND} | Trusted Partner for Financial Growth`, desc: DEFAULT_DESC },
-  "/about": { title: `About Us | ${BRAND}`, desc: "Who we are, our mission and the team behind Radhika Traders' affiliate campaign network." },
+  "/about": { title: `About Us — Harish Bhati & Radha Rajput | ${BRAND}`, desc: "Meet the team behind Radhika Traders: Harish Bhati (Owner & Founder) and Radha Rajput (Head of Operations & Management). Our mission, vision and affiliate campaign network." },
   "/services": { title: `Services | ${BRAND}`, desc: "Demat, credit card, savings account and insurance campaigns with transparent, on-time payouts." },
   "/contact": { title: `Contact Us | ${BRAND}`, desc: "Get in touch with Radhika Traders on WhatsApp, email or phone for campaigns and support." },
   "/campaigns": { title: `Live Campaigns | ${BRAND}`, desc: "Browse live affiliate campaigns — payout per approved lead, requirements and how to apply." },

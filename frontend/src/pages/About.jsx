@@ -67,8 +67,8 @@ function FounderPhotos({ p }) {
 function LeaderCard({ p, i }) {
   return (
     <article id={`profile-${p.id}`} className="group grid scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-xl sm:grid-cols-[260px_1fr]" data-testid={`about-leader-${i}`}>
-      <div className="relative h-72 sm:h-full">
-        {p.photo_url ? <img src={fileUrl(p.photo_url)} alt={`${p.name} — ${p.title}`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" style={{ objectPosition: p.photo_pos || "center" }} /> : <div className="flex h-full items-center justify-center bg-slate-100 font-display text-5xl font-extrabold text-slate-300">{p.name[0]}</div>}
+      <div className="relative sm:h-full" data-testid={`about-leader-${i}-photo`}>
+        {p.photo_url ? <img src={fileUrl(p.photo_url)} alt={`${p.name} — ${p.title}, Radhika Traders`} className="block h-auto w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:absolute sm:inset-0 sm:h-full" style={{ objectPosition: p.photo_pos || "center" }} /> : <div className="flex h-72 items-center justify-center bg-slate-100 font-display text-5xl font-extrabold text-slate-300 sm:h-full">{p.name[0]}</div>}
       </div>
       <div className="flex flex-col justify-center p-6 sm:p-8">
         <div className="text-xs font-bold uppercase tracking-wider text-red-600">{p.title}</div>
@@ -114,6 +114,24 @@ export default function About() {
   const profiles = a?.profiles || [];
   const founder = profiles.find((p) => p.id === FOUNDER_ID);
   const others = profiles.filter((p) => p.id !== FOUNDER_ID);
+
+  // SEO: names in title/description + Person/Organization structured data so "Radhika Traders Radha Rajput" style searches find this page
+  useEffect(() => {
+    if (!profiles.length) return;
+    const names = profiles.map((p) => p.name).join(" & ");
+    document.title = `About Us — ${names} | Radhika Traders`;
+    document.head.querySelector('meta[name="description"]')?.setAttribute("content", `Meet the team behind Radhika Traders: ${profiles.map((p) => `${p.name} (${p.title})`).join(", ")}. Mission, vision and the people who run our affiliate campaign network.`);
+    const origin = window.location.origin;
+    const abs = (u) => (u ? (u.startsWith("http") ? u : `${origin}${fileUrl(u) || u}`) : undefined);
+    const org = { "@type": "Organization", "@id": `${origin}/#organization`, name: "Radhika Traders", url: origin, logo: `${origin}/images/logo-tile.png` };
+    const people = profiles.map((p) => ({ "@type": "Person", "@id": `${origin}/about#profile-${p.id}`, name: p.name, jobTitle: p.title, description: p.bio, image: abs(p.photo_url), email: p.email || undefined, worksFor: { "@id": org["@id"] }, url: `${origin}/about#profile-${p.id}` }));
+    const founderP = people.find((p) => p["@id"].endsWith(FOUNDER_ID));
+    const ld = { "@context": "https://schema.org", "@graph": [{ ...org, founder: founderP ? { "@id": founderP["@id"] } : undefined, employee: people.filter((p) => p !== founderP).map((p) => ({ "@id": p["@id"] })) }, ...people,
+      { "@type": "AboutPage", "@id": `${origin}/about`, url: `${origin}/about`, name: document.title, about: { "@id": org["@id"] }, mainEntity: people.map((p) => ({ "@id": p["@id"] })) }] };
+    const s = document.createElement("script"); s.type = "application/ld+json"; s.id = "about-ldjson"; s.textContent = JSON.stringify(ld);
+    document.head.appendChild(s);
+    return () => s.remove();
+  }, [profiles]);
 
   return (
     <PublicLayout>
