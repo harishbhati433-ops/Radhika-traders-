@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 PROVIDERS = {
     "epan": {"label": "Free Instant e-PAN (Income Tax)", "url": "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/instant-e-pan"},
-    "nsdl": {"label": "NSDL (Protean) PAN Apply", "url": "https://www.onlineservices.nsdl.com/paam/endUserRegisterContact.html"},
+    "nsdl": {"label": "NSDL (Protean) PAN Apply", "url": "https://www.onlineservices.proteantech.in/paam/endUserRegisterContact.html"},
 }
 
 
