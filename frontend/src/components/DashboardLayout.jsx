@@ -22,6 +22,7 @@ import { useFestival } from "../lib/festival";
 import { FestiveStrip, festVars } from "./FestivalTheme";
 import { Fireworks } from "./Fireworks";
 import { ComingSoonLinks } from "./ComingSoonLinks";
+import { PanSidebarMenu } from "./PanSidebarMenu";
 
 function ThemeToggle({ compact }) {
   const [theme, setT] = useState(getTheme());
@@ -127,6 +128,7 @@ export function DashboardLayout({ nav, children, title }) {
           </div>
         );
       })}
+      {isCust && <PanSidebarMenu />}
     </nav>
   );
 

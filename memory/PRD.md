@@ -891,3 +891,6 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - Admin Dashboard → Settings & Bonus Controls → "Coming Soon Services" panel (`ComingSoonSetting.jsx`): Hide/Unhide per service.
 - Backend: settings flags `bill_pay_visible`, `shopping_visible` (default true) via `GET /api/settings/public` and `PUT /api/admin/settings`. Cached client-side in `lib/comingSoon.js`.
 - Tested: screenshots (customer sidebar, both pages, hidden→redirect) + admin UI toggle PUT 200.
+
+## 2026-06 — PAN links in customer sidebar (accordion)
+- `PanSidebarMenu.jsx` in customer sidebar (desktop + mobile drawer): "Free PAN Card" group → Free Instant e-PAN + NSDL (Protean) PAN, opens in new tab, click tracked via `POST /api/pan/click` (admin PAN attempts list). Tested via screenshot + 202 response.
