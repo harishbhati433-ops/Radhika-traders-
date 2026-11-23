@@ -11,7 +11,7 @@ function LeadershipStrip() {
   return (
     <div className={`mt-8 grid gap-4 ${people.length > 1 ? "sm:grid-cols-2" : ""}`} data-testid="home-leadership">
       {people.map((p, i) => (
-        <Link to="/about" key={p.id} className="group flex overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-lg" data-testid={`home-leader-${i}`}>
+        <Link to={`/about#profile-${p.id}`} key={p.id} className="group flex overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-lg" data-testid={`home-leader-${i}`}>
           <div className="relative w-32 shrink-0 self-stretch sm:w-40">
             {p.photo_url ? <img src={fileUrl(p.photo_url)} alt={`${p.name} — ${p.title}`} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" style={{ objectPosition: p.photo_pos || "center" }} /> : <div className="absolute inset-0 flex items-center justify-center bg-slate-100 font-display text-4xl font-extrabold text-slate-300">{p.name[0]}</div>}
           </div>

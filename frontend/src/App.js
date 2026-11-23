@@ -11,6 +11,7 @@ import { getToken, portalFromPath } from "./lib/portal";
 import { NetworkBanner } from "./components/NetworkBanner";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { WhatsAppFloat } from "./components/WhatsAppFloat";
 import { AssistantWidget } from "./components/AssistantWidget";
 import { VisitTracker } from "./components/VisitTracker";
@@ -163,6 +164,7 @@ function App() {
       <Toaster position={window.matchMedia("(min-width: 768px)").matches ? "bottom-center" : "top-center"} richColors />
       <BrowserRouter>
         <RouteSeo />
+        <ScrollToTop />
         <ShutdownGate>
         <Suspense fallback={<Fallback />}>
           <SplashDismiss />

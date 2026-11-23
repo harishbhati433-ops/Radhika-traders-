@@ -12,7 +12,7 @@ const EmailLink = ({ email, testId, light = false }) => email ? (
 function FounderHero({ p }) {
   return (
     <>
-      <div className="mt-6 rounded-2xl border border-amber-300/40 bg-amber-500/5 p-5" data-testid="about-owner-card">
+      <div id={`profile-${p.id}`} className="mt-6 scroll-mt-24 rounded-2xl border border-amber-300/40 bg-amber-500/5 p-5" data-testid="about-owner-card">
         <div className="flex items-center gap-4">
           <img src={fileUrl(p.photo_url) || "/images/harish-bhati-face.jpeg"} alt={p.name} className="h-20 w-20 shrink-0 rounded-full border-2 border-amber-400 object-cover" style={{ objectPosition: p.photo_pos || "center" }} data-testid="about-owner-avatar" />
           <div>
@@ -66,7 +66,7 @@ function FounderPhotos({ p }) {
 
 function LeaderCard({ p, i }) {
   return (
-    <article className="group grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-xl sm:grid-cols-[260px_1fr]" data-testid={`about-leader-${i}`}>
+    <article id={`profile-${p.id}`} className="group grid scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-xl sm:grid-cols-[260px_1fr]" data-testid={`about-leader-${i}`}>
       <div className="relative h-72 sm:h-full">
         {p.photo_url ? <img src={fileUrl(p.photo_url)} alt={`${p.name} — ${p.title}`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" style={{ objectPosition: p.photo_pos || "center" }} /> : <div className="flex h-full items-center justify-center bg-slate-100 font-display text-5xl font-extrabold text-slate-300">{p.name[0]}</div>}
       </div>
