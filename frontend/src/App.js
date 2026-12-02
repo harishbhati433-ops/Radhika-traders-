@@ -61,6 +61,7 @@ const CustomerCampaigns = lazy(() => import("./pages/customer/CustomerCampaigns"
 const MyLeads = lazy(() => import("./pages/customer/MyLeads"));
 const Reports = lazy(() => import("./pages/customer/Reports"));
 const ComingSoon = lazy(() => import("./pages/customer/ComingSoon"));
+const EbookReader = lazy(() => import("./pages/customer/EbookReader"));
 
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminCampaigns = lazy(() => import("./pages/admin/AdminCampaigns"));
@@ -206,6 +207,7 @@ function App() {
             <Route path="/app/my-leads" element={C(<MyLeads />)} />
             <Route path="/app/reports" element={C(<Reports />)} />
             <Route path="/app/bill-payments" element={C(<ComingSoon kind="bills" />)} />
+            <Route path="/app/ebook" element={C(<EbookReader />)} />
             <Route path="/app/online-shopping" element={C(<ComingSoon kind="shopping" />)} />
 
             <Route path="/admin" element={A(<AdminDashboard />)} />

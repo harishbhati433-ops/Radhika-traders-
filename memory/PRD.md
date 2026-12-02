@@ -921,3 +921,10 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - PDF: `backend/ebook_routes.py` renders via PyMuPDF Story + Hind Devanagari font (`backend/fonts/Hind-*.ttf`, correct Hindi shaping), dark cover, founder page, TOC, chapter pages, footer + page numbers. Cached on disk `backend/generated/ebook_<hash>.pdf` (rebuilt only when content changes, atomic write; ~0.5s build, lazy import).
 - Endpoints: `GET /api/ebook/public` (meta), `GET /api/ebook/pdf` (customer auth, tracks `ebook_downloads`), `GET/PUT /api/admin/ebook`, `GET /api/admin/ebook/pdf` (preview), `POST /api/admin/ebook/reset`.
 - UI: `EbookCard.jsx` on customer Reports & Files (full) + Dashboard (compact); Admin → Website & Settings → "Free E-book" (`AdminEbook.jsx`): stats (readers/downloads/recent), editor, preview, save & rebuild.
+
+## 2026-06 — E-book as referral gift (₹499 FREE) + Online Reader
+- E-book `worth` (default ₹499, admin-editable) → shown on PDF cover, signup banner, cards, invite message.
+- Referral invite message (`ReferEarnCard.jsx`) now adds: "📘 FREE E-book worth ₹499 — बचत और निवेश गाइड (FREE for you!)" + "⏰ Hurry up — Join today & claim your benefits!" (only when e-book visible).
+- Signup page (`EbookSignupBanner.jsx`): premium dark "JOINING GIFT — आपको ₹499 की E-book FREE मिल रही है" banner + hurry line.
+- After signup: `WelcomeModal` shows "Your joining gift is unlocked" card → /app/ebook.
+- Online reader `/app/ebook` (`pages/customer/EbookReader.jsx`): TOC sidebar (mobile toggle), founder message, chapters with bullets/tips, progress bar + localStorage resume, prev/next, Download PDF. Customer nav "Free E-book". `GET /api/ebook/content` (auth; tracks reads).

@@ -2,17 +2,22 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Dialog, DialogContent } from "./ui/dialog";
-import { Award, Megaphone, ShieldCheck, Share2, Wallet, ArrowRight } from "lucide-react";
+import { Award, Megaphone, ShieldCheck, Share2, Wallet, ArrowRight, BookOpen } from "lucide-react";
+import api from "../lib/api";
 
 const KEY = "rt_welcome_seen_";
 
 export function WelcomeModal() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [ebook, setEbook] = useState(null);
 
   useEffect(() => {
     if (!user?.id) return;
-    if (sessionStorage.getItem("rt_just_signed_up") === user.id && !localStorage.getItem(KEY + user.id)) setOpen(true);
+    if (sessionStorage.getItem("rt_just_signed_up") === user.id && !localStorage.getItem(KEY + user.id)) {
+      setOpen(true);
+      api.get("/ebook/public").then(({ data }) => setEbook(data?.visible ? data : null)).catch(() => {});
+    }
   }, [user?.id]);
 
   const close = () => { localStorage.setItem(KEY + user.id, "1"); sessionStorage.removeItem("rt_just_signed_up"); setOpen(false); };
@@ -33,6 +38,17 @@ export function WelcomeModal() {
           </div>
         </div>
         <div className="px-7 py-6">
+          {ebook && (
+            <Link to="/app/ebook" onClick={close} data-testid="welcome-modal-ebook" className="mb-4 flex items-center gap-3 rounded-2xl bg-[#0B0F17] p-3.5 text-white shadow-lg ring-1 ring-amber-400/40 transition-transform hover:scale-[1.01]">
+              <span className="flex h-14 w-10 shrink-0 flex-col justify-between rounded border border-amber-400/50 bg-slate-800 p-1"><span className="text-[4px] font-bold tracking-widest text-amber-300">RADHIKA TRADERS</span><span className="font-display text-[6px] font-extrabold leading-tight">{ebook.title}</span><span className="rounded-sm bg-red-600 text-center text-[4px] font-extrabold">FREE</span></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-amber-300">🎁 Your joining gift is unlocked</span>
+                <span className="block font-display text-sm font-extrabold leading-tight">₹{ebook.worth} की E-book — <span className="text-emerald-400">FREE</span></span>
+                <span className="block truncate text-[11px] text-slate-300">📘 {ebook.title} · पढ़ें या PDF download करें</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-[11px] font-extrabold text-slate-950"><BookOpen className="h-3.5 w-3.5" /> Open</span>
+            </Link>
+          )}
           <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
             <span className="text-slate-600">Your Partner ID</span>
             <span className="font-mono text-base font-bold text-slate-900" data-testid="welcome-modal-code">{user.referral_code}</span>

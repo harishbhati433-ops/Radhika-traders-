@@ -11,6 +11,7 @@ import { Loader2, ShieldCheck, Gift } from "lucide-react";
 import { PasswordInput } from "../../components/PasswordInput";
 import { TermsConsent } from "../../components/TermsConsent";
 import { PARTNER_TERMS_VERSION } from "../../components/PartnerTerms";
+import { EbookSignupBanner } from "../../components/EbookSignupBanner";
 
 export default function Signup() {
   const [step, setStep] = useState(1);
@@ -65,6 +66,7 @@ export default function Signup() {
       subtitle={step === 1 ? (referredBy ? `Invited by partner ${referredBy} · Zero investment, free to join` : "Start earning with Radhika Traders — zero investment") : `Enter the 6-digit code sent to ${form.email}`}>
       {step === 1 ? (
         <form onSubmit={requestOtp} className="space-y-3.5">
+          <EbookSignupBanner />
           {signupBonus > 0 && (
             <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 p-3" data-testid="signup-bonus-banner">
               <div className="rounded-lg bg-violet-500 p-2 text-white"><Gift className="h-4 w-4" /></div>

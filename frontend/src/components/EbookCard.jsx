@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BookOpen, Download, Loader2, Sparkles } from "lucide-react";
 import api from "../lib/api";
 import { toast } from "sonner";
@@ -29,14 +30,17 @@ export function EbookCard({ compact = false }) {
           <span className="rounded bg-red-600 px-1 py-0.5 text-center text-[6px] font-extrabold">FREE</span>
         </div>
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-300"><Sparkles className="h-3 w-3" /> Free E-book · हिंदी</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-300"><Sparkles className="h-3 w-3" /> ₹{e.worth} की E-book · आपके लिए FREE</span>
           <h2 className="mt-2 font-display text-xl font-extrabold sm:text-2xl" data-testid="ebook-title">{e.title}</h2>
           {!compact && <p className="mt-1 text-sm text-slate-300">{e.subtitle}</p>}
-          <p className="mt-1.5 text-xs text-slate-400"><BookOpen className="mr-1 inline h-3.5 w-3.5" />{e.chapters.length} अध्याय · PDF · बचत, SIP, Insurance, Tax, Fraud से बचाव</p>
+          <p className="mt-1.5 text-xs text-slate-400"><BookOpen className="mr-1 inline h-3.5 w-3.5" />{e.chapters.length} अध्याय · PDF + Online Reader · बचत, SIP, Insurance, Tax, Fraud से बचाव</p>
         </div>
-        <button type="button" onClick={download} disabled={busy} data-testid="ebook-download" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 transition-transform hover:scale-[1.03] disabled:opacity-60">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download PDF
-        </button>
+        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+          <Link to="/app/ebook" data-testid="ebook-read" className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 transition-transform hover:scale-[1.03]"><BookOpen className="h-4 w-4" /> Read Online</Link>
+          <button type="button" onClick={download} disabled={busy} data-testid="ebook-download" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10 disabled:opacity-60">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download PDF
+          </button>
+        </div>
       </div>
     </section>
   );

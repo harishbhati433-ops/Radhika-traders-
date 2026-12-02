@@ -26,7 +26,7 @@ export default function AdminEbook() {
   const save = async (next = e, msg = "E-book saved — PDF rebuilt") => {
     setBusy("save");
     try {
-      const { data } = await api.put("/admin/ebook", { visible: next.visible, title: next.title, subtitle: next.subtitle, founder_message: next.founder_message, chapters: next.chapters.map(({ title, body }) => ({ title, body })) });
+      const { data } = await api.put("/admin/ebook", { visible: next.visible, worth: Number(next.worth) || 0, title: next.title, subtitle: next.subtitle, founder_message: next.founder_message, chapters: next.chapters.map(({ title, body }) => ({ title, body })) });
       setE(data); toast.success(msg);
     } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail)); }
     finally { setBusy(""); }
@@ -73,9 +73,10 @@ export default function AdminEbook() {
         </div>
         <p className="mt-1 text-xs text-slate-500">Hindi/English दोनों लिख सकते हैं। Chapter body में खाली लाइन = नया paragraph, "- " से शुरू = bullet, "1." से शुरू = numbered step, "टिप:" / "सलाह:" / "चेतावनी:" से शुरू = highlighted box.</p>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_160px]">
           <div><Label htmlFor="eb-title">Title</Label><Input id="eb-title" value={e.title} onChange={set("title")} maxLength={80} className="mt-1" data-testid="ebook-title-input" /></div>
           <div><Label htmlFor="eb-sub">Subtitle</Label><Input id="eb-sub" value={e.subtitle} onChange={set("subtitle")} maxLength={200} className="mt-1" data-testid="ebook-subtitle-input" /></div>
+          <div><Label htmlFor="eb-worth">Worth (₹) shown as "FREE"</Label><Input id="eb-worth" type="number" min={0} value={e.worth ?? 499} onChange={set("worth")} className="mt-1 font-mono font-bold" data-testid="ebook-worth-input" /></div>
         </div>
         <div className="mt-3"><Label htmlFor="eb-msg">Founder's message</Label><Textarea id="eb-msg" value={e.founder_message} onChange={set("founder_message")} maxLength={2500} rows={4} className="mt-1" data-testid="ebook-message-input" /></div>
 

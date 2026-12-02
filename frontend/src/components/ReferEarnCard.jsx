@@ -12,11 +12,13 @@ export function ReferEarnCard({ code }) {
   const contact = useContact();
   const [bonus, setBonus] = useState(0);
   const [signupBonus, setSignupBonus] = useState(0);
+  const [ebook, setEbook] = useState(null);
   const [stats, setStats] = useState(null);
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
     api.get("/settings/public").then(({ data }) => { setBonus(data.referral_bonus); setSignupBonus(data.signup_bonus); }).catch(() => {});
+    api.get("/ebook/public").then(({ data }) => setEbook(data?.visible ? data : null)).catch(() => {});
     api.get("/my-referrals").then(({ data }) => setStats(data)).catch(() => {});
   }, []);
 
@@ -25,10 +27,11 @@ export function ReferEarnCard({ code }) {
   const poster = useBlobUrl("/share/refer-poster", []);
   const partnerName = (user?.name || "a partner").replace(/\b\w/g, (m) => m.toUpperCase());
   const bonusLine = signupBonus > 0 ? `\n🎁 Sign up with my link and receive a *₹${signupBonus} welcome bonus*` : "";
+  const ebookLine = ebook ? `\n📘 *FREE E-book worth ₹${ebook.worth}* — "${ebook.title}" (₹${ebook.worth} value, *FREE for you!*)` : "";
   const inviteMessage =
     `🙏 Hello!\n\nI'm *${partnerName}*, a partner with *Radhika Traders* 🏦 — an advertising & affiliate marketing agency working with India's leading brokers, banks and insurers.\n\n` +
-    `✅ Join free of cost (zero investment)\n🔗 Share campaign links with your network\n💰 Earn a fixed payout on every approved account opening${bonusLine}\n\n` +
-    `👉 Join here: ${link}\n\n🏆 *Radhika Traders* · Trusted Partner for Financial Growth\n📞 WhatsApp: ${fmtWa(user?.mobile || contact.whatsapp_number)}\n\n_*T&C apply_`;
+    `✅ Join free of cost (zero investment)\n🔗 Share campaign links with your network\n💰 Earn a fixed payout on every approved account opening${bonusLine}${ebookLine}\n\n` +
+    `⏰ *Hurry up — Join today & claim your benefits!*\n👉 Join here: ${link}\n\n🏆 *Radhika Traders* · Trusted Partner for Financial Growth\n📞 WhatsApp: ${fmtWa(user?.mobile || contact.whatsapp_number)}\n\n_*T&C apply_`;
   const shareMsg = inviteMessage;
   const copy = () => { navigator.clipboard.writeText(inviteMessage); toast.success("Invite message with your link copied — paste it anywhere"); };
   const copyLinkOnly = () => { navigator.clipboard.writeText(link); toast.success("Link copied"); };

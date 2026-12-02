@@ -18,7 +18,7 @@ export function useT() {
 export const HI = {
   // Navigation
   "Dashboard": "डैशबोर्ड", "Campaigns": "कैंपेन", "My Leads": "मेरी लीड्स", "Wallet": "वॉलेट", "Withdrawals": "पैसे निकालें", "Statements": "स्टेटमेंट",
-  "Reports & Files": "रिपोर्ट और फ़ाइलें", "Welcome Letter": "स्वागत पत्र", "Profile & KYC": "प्रोफ़ाइल और KYC", "Signed in as": "लॉगिन:", "Logout": "लॉगआउट",
+  "Reports & Files": "रिपोर्ट और फ़ाइलें", "Free E-book": "फ्री E-book", "Welcome Letter": "स्वागत पत्र", "Profile & KYC": "प्रोफ़ाइल और KYC", "Signed in as": "लॉगिन:", "Logout": "लॉगआउट",
   "Free PAN Card": "फ्री PAN कार्ड", "Coming Soon": "जल्द आ रहा है", "Bill Payments & Recharges": "बिल भुगतान और रिचार्ज", "Electricity, Mobile, DTH, Water & Gas Bills": "बिजली, मोबाइल, DTH, पानी और गैस बिल",
   "Online Shopping": "ऑनलाइन शॉपिंग", "Explore Products & Shop Online": "प्रोडक्ट देखें और ऑनलाइन खरीदें", "Back to Dashboard": "डैशबोर्ड पर वापस जाएँ",
   "Install App": "ऐप इंस्टॉल करें", "Dark mode": "डार्क मोड", "Light mode": "लाइट मोड",

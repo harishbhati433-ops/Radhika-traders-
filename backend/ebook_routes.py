@@ -24,6 +24,7 @@ class ChapterIn(BaseModel):
 
 class EbookIn(BaseModel):
     visible: bool = True
+    worth: int = Field(499, ge=0, le=100000)
     title: str = Field(..., min_length=1, max_length=80)
     subtitle: str = Field("", max_length=200)
     founder_message: str = Field("", max_length=2500)
@@ -70,6 +71,7 @@ p{margin:0 0 9pt 0;} ul{margin:0 0 9pt 16pt;padding:0;} li{margin-bottom:4pt;}
 .cover-brand{font-size:20pt;color:#EF4444;margin-top:40pt;}
 .cover-tag{font-size:9pt;color:#FCD34D;letter-spacing:1.5pt;}
 .cover-free{background-color:#DC2626;color:#fff;font-size:11pt;font-weight:bold;padding:6pt 10pt;}
+.cover-worth{color:#FCD34D;font-size:10.5pt;font-weight:bold;}
 .ch-no{color:#DC2626;font-size:10pt;font-weight:bold;letter-spacing:2pt;}
 .ch-title{font-size:22pt;color:#0f172a;margin:4pt 0 14pt 0;border-bottom:2pt solid #FCD34D;padding-bottom:6pt;}
 .tip{background-color:#FEF3C7;border-left:4pt solid #F59E0B;padding:6pt 8pt;color:#78350f;}
@@ -86,7 +88,7 @@ def _render_pdf(e: dict, path: str) -> None:
     parts = [
         '<div class="cover"><p class="cover-top">RADHIKA TRADERS प्रस्तुत करता है</p>'
         f'<h1 class="cover-title">{_esc(e["title"])}</h1><p class="cover-sub">{_esc(e["subtitle"])}</p>'
-        '<p><span class="cover-free">100% FREE E-BOOK</span></p>'
+        '<p><span class="cover-free">100% FREE E-BOOK</span>' + (f'&nbsp;&nbsp;<span class="cover-worth">Worth ₹{int(e.get("worth", 0))} — FREE for Radhika Traders partners</span>' if int(e.get("worth", 0)) > 0 else "") + '</p>'
         '<p class="cover-brand">RADHIKA <span style="color:#FCD34D">TRADERS</span></p><p class="cover-tag">TRUSTED PARTNER FOR FINANCIAL GROWTH</p>'
         f'<p class="muted" style="color:#94a3b8">{WEB} · Harish Bhati, Founder</p></div>',
         '<div class="page"><p class="ch-no">संस्थापक का संदेश</p><h2 class="ch-title">आपके लिए दो शब्द</h2>'
@@ -131,7 +133,7 @@ def build_router(db, get_current_user, require_admin, log_activity) -> APIRouter
         return {**DEFAULT_EBOOK, **doc}
 
     def pdf_path(e: dict) -> str:
-        h = hashlib.sha1(repr([e["title"], e["subtitle"], e["founder_message"], e["chapters"]]).encode()).hexdigest()[:12]
+        h = hashlib.sha1(repr([e["title"], e["subtitle"], e["founder_message"], e["chapters"], e.get("worth", 0)]).encode()).hexdigest()[:12]
         p = os.path.join(OUT_DIR, f"ebook_{h}.pdf")
         if not os.path.exists(p):
             tmp = p + ".tmp"
@@ -148,12 +150,21 @@ def build_router(db, get_current_user, require_admin, log_activity) -> APIRouter
         return p
 
     def meta(e: dict) -> dict:
-        return {"visible": e["visible"], "title": e["title"], "subtitle": e["subtitle"], "chapters": [c["title"] for c in e["chapters"]], "updated_at": e.get("updated_at")}
+        return {"visible": e["visible"], "worth": int(e.get("worth", 499)), "title": e["title"], "subtitle": e["subtitle"], "chapters": [c["title"] for c in e["chapters"]], "updated_at": e.get("updated_at")}
 
     @r.get("/ebook/public")
     async def ebook_public(response: Response):
         response.headers["Cache-Control"] = "no-store"
         return meta(await current())
+
+    @r.get("/ebook/content")
+    async def ebook_content(response: Response, user: dict = Depends(get_current_user)):
+        response.headers["Cache-Control"] = "no-store"
+        e = await current()
+        if not e["visible"]:
+            raise HTTPException(status_code=404, detail="E-book is not available right now")
+        await db.ebook_downloads.update_one({"user_id": user["id"]}, {"$set": {"last_read_at": datetime.now(timezone.utc).isoformat(), "name": user.get("name", ""), "email": user.get("email", "")}, "$inc": {"reads": 1}}, upsert=True)
+        return {**meta(e), "founder_message": e["founder_message"], "chapters": e["chapters"]}
 
     @r.get("/ebook/pdf")
     async def ebook_pdf(user: dict = Depends(get_current_user)):
@@ -169,9 +180,9 @@ def build_router(db, get_current_user, require_admin, log_activity) -> APIRouter
     async def admin_ebook(response: Response, admin: dict = Depends(require_admin)):
         response.headers["Cache-Control"] = "no-store"
         e = await current()
-        total = await db.ebook_downloads.count_documents({})
+        total = await db.ebook_downloads.count_documents({"count": {"$gt": 0}})
         agg = await db.ebook_downloads.aggregate([{"$group": {"_id": None, "n": {"$sum": "$count"}}}]).to_list(1)
-        recent = await db.ebook_downloads.find({}, {"_id": 0}).sort("last_at", -1).to_list(20)
+        recent = await db.ebook_downloads.find({}, {"_id": 0}).sort([("last_at", -1), ("last_read_at", -1)]).to_list(20)
         return {**e, "stats": {"readers": total, "downloads": agg[0]["n"] if agg else 0, "recent": recent}}
 
     @r.get("/admin/ebook/pdf")
