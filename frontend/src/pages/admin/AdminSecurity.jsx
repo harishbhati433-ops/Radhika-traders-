@@ -7,6 +7,7 @@ import { ShutdownControl } from "../../components/ShutdownControl";
 import { useAuth } from "../../context/AuthContext";
 import { ShieldAlert } from "lucide-react";
 import { HiddenLinksCard } from "../../components/HiddenLinksCard";
+import { PlayReviewerCard } from "../../components/PlayReviewerCard";
 
 export default function AdminSecurity() {
   const { user } = useAuth();
@@ -21,6 +22,7 @@ export default function AdminSecurity() {
       </div>
       <div className="mb-6"><ShutdownControl /></div>
       <div className="mb-6"><HiddenLinksCard /></div>
+      <div className="mb-6"><PlayReviewerCard /></div>
       <div className="mb-6"><TrustedDevices /></div>
       <div className="mb-6"><AppLockSettings /></div>
       <SecuritySettings showTxn={false} />

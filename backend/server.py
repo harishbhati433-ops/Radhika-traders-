@@ -3057,6 +3057,31 @@ class AccountStatusIn(BaseModel):
     reason: str = ""
 
 
+PLAY_REVIEWER_EMAIL = "playstore.reviewer@radhikatraders.net"
+
+
+@api.get("/admin/play-reviewer")
+async def play_reviewer_status(admin: dict = Depends(require_admin)):
+    u = await db.users.find_one({"email": PLAY_REVIEWER_EMAIL}, {"created_at": 1, "play_reviewer_reset_at": 1, "referral_code": 1})
+    return {"email": PLAY_REVIEWER_EMAIL, "exists": bool(u), "created_at": u.get("created_at") if u else None, "reset_at": u.get("play_reviewer_reset_at") if u else None, "referral_code": u.get("referral_code") if u else None}
+
+
+@api.post("/admin/play-reviewer")
+async def play_reviewer_reset(request: Request, admin: dict = Depends(require_admin)):
+    """Create (or reset the password of) the demo customer login that Google Play reviewers use. Demo account: no KYC, no payouts."""
+    password = "Review@" + secrets.token_urlsafe(9)
+    base = {"name": "Google Play Reviewer", "mobile": "9000000001", "address": "Demo account for app review", "role": "customer", "email_verified": True,
+            "account_status": "active", "is_demo": True, "play_reviewer_reset_at": now_iso(), "password_hash": await asyncio.to_thread(hash_password, password)}
+    existing = await db.users.find_one({"email": PLAY_REVIEWER_EMAIL}, {"_id": 1})
+    if existing:
+        await db.users.update_one({"_id": existing["_id"]}, {"$set": base})
+    else:
+        await db.users.insert_one({**base, "email": PLAY_REVIEWER_EMAIL, "referral_code": generate_referral_code(), "kyc": {"status": "not_submitted"}, "bank": {},
+                                   "referred_by_code": "", "referral_bonus_paid": True, "terms_accepted": {"version": "demo", "accepted_at": now_iso()}, "created_at": now_iso()})
+    await _log_security(admin["id"], "play_reviewer_reset", request, PLAY_REVIEWER_EMAIL)
+    return {"email": PLAY_REVIEWER_EMAIL, "password": password}
+
+
 @api.patch("/admin/customers/{uid}/status")
 async def admin_set_account_status(uid: str, body: AccountStatusIn, request: Request, admin: dict = Depends(require_perm("clients", "edit"))):
     if body.status not in ("active", "deactivated", "disabled", "deleted", "purge"):
