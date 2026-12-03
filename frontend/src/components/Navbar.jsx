@@ -80,6 +80,12 @@ export function Navbar() {
                 <Link to="/app/signup" onClick={() => setOpen(false)} className="rt-gradient-btn rounded-lg px-4 py-2.5 text-center text-sm font-semibold">Get Started</Link>
               </>
             )}
+            <div className="my-2 h-px bg-slate-200" />
+            <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-1 text-xs font-semibold text-slate-500" data-testid="nav-mobile-legal">
+              <Link to="/privacy" onClick={() => setOpen(false)} data-testid="nav-mobile-privacy" className="hover:text-slate-900">Privacy Policy</Link>
+              <Link to="/terms" onClick={() => setOpen(false)} data-testid="nav-mobile-terms" className="hover:text-slate-900">Partner Terms</Link>
+              <Link to="/delete-account" onClick={() => setOpen(false)} data-testid="nav-mobile-delete-account" className="hover:text-slate-900">Delete Account</Link>
+            </div>
           </div>
         </div>
       )}
