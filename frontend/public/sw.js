@@ -1,4 +1,4 @@
-const CACHE = "rt-pwa-v12";
+const CACHE = "rt-pwa-v13";
 const PRECACHE = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png", "/images/logo-full.jpeg", "/images/logo-tile.png", "/sounds/alert.mp3"];
 const NAV_TIMEOUT_MS = 4000;
 
@@ -18,13 +18,16 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  if (sameOrigin && url.pathname.startsWith("/api/")) return;
+  if (sameOrigin && (url.pathname.startsWith("/api/") || url.pathname.startsWith("/.well-known/"))) return;
+  if (req.mode === "navigate" && /\.[a-z0-9]{2,5}$/i.test(url.pathname)) return;
 
   // App shell: serve the cached shell instantly (fast open, no lag), refresh it from the network in the background.
   // First visit / no cache: network with a 4s timeout.
   if (req.mode === "navigate") {
-    e.respondWith(caches.match("/").then((hit) => {
-      const fresh = fetch(req).then((res) => { if (res.ok) put("/", res.clone()); return res; });
+    const isHtml = (res) => res && res.ok && /text\/html/i.test(res.headers.get("content-type") || "");
+    e.respondWith(caches.match("/").then((cached) => {
+      const hit = isHtml(cached) ? cached : null;
+      const fresh = fetch(req).then((res) => { if (isHtml(res)) put("/", res.clone()); return res; });
       if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
       return withTimeout(fresh, NAV_TIMEOUT_MS).catch(() => caches.match("/"));
     }));
