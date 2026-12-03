@@ -59,8 +59,13 @@ export default function StoryPublic() {
 
       {s && (
         <main className="mx-auto grid max-w-5xl gap-8 px-5 pb-16 pt-2 lg:grid-cols-[minmax(0,420px)_1fr] lg:items-center">
-          <div className="relative mx-auto aspect-[9/16] w-full max-w-[420px] overflow-hidden rounded-3xl bg-slate-900 shadow-2xl ring-1 ring-white/10" data-testid="story-public-media">
-            {s.media_type === "image" && <img src={fileUrl(s.media_url)} alt={s.title} className="h-full w-full object-cover" />}
+          <div className={`relative mx-auto w-full overflow-hidden rounded-3xl bg-slate-900 shadow-2xl ring-1 ring-white/10 ${s.media_type === "image" ? "max-w-[560px]" : "aspect-[9/16] max-w-[420px]"}`} data-testid="story-public-media">
+            {s.media_type === "image" && (
+              <>
+                <img src={fileUrl(s.media_url)} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
+                <img src={fileUrl(s.media_url)} alt={s.title} className="relative block h-auto max-h-[80vh] w-full object-contain" data-testid="story-public-image" />
+              </>
+            )}
             {s.media_type === "video" && <StoryVideo s={s} />}
             {s.media_type === "text" && (
               <div className="flex h-full flex-col items-center justify-center px-8 text-center" style={{ background: `linear-gradient(180deg, ${s.bg_color || "#7f1d1d"}, #0B0F17)`, ...fontCss(s.font) }}>
