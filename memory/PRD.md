@@ -943,3 +943,4 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - Admin: `/admin/account-deletions` (nav Customers → Account Deletions). Approve → user `account_status=deleted` (login blocked), kyc.pan/aadhaar/bank cleared, email to customer; Reject needs note. Admins get email alert on each request. No hard deletes.
 - Footer links: Privacy Policy, Partner Terms, Delete Account.
 - Play Console URLs to use: Privacy policy = https://www.radhikatraders.net/privacy ; Account deletion = https://www.radhikatraders.net/delete-account
+- 2026-12-03 Voice Assistant knowledge expanded (`backend/assistant_routes.py` STATIC_FACTS → PRODUCT GUIDES + HOW TO EARN detailed guide): demat / savings / SIP / EMI card opening steps & documents, free PAN (e-PAN vs NSDL), BBPS & shopping = Coming Soon, e-book, 8-step earning guide + tips. Scope/length rules updated to allow detailed numbered answers. Verified via /api/assistant/chat (Hinglish answers correct).
