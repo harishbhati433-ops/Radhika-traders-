@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the Google Play account-deletion feature end to end, on the backend and in the UI. Backend: 11 of 11 pytest tests pass (test_account_deletion.py). Frontend: every requested flow passed, with nothing failing. /privacy page, /delete-account page and public form (bad mobile shows the 400 toast, valid entry shows delete-public-success), homepage footer links, customer Profile delete card (open dialog, Keep my account, confirm, pending state survives a reload, cancel, request again), admin /admin/account-deletions (nav link, status badges, pending count, Approve disabled for unmatched web requests, Reject with the required prompt note, Approve with the prompt note sets status Approved). After approval, customer login in the UI shows 'Invalid email or password.' and the old JWT returns 401 on /auth/me.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/account/delete-request/public", "issue": "No rate limit or captcha. Every web-form submit inserts a row and emails all admins, so the form can be used to spam the admin inbox."},
+      {"endpoint": "POST /api/account/delete-request/public", "issue": "A request is linked to an account using only email + mobile, with no OTP proof of ownership. Anyone who knows both can file a 'matched' request, and the admin's Approve button is enabled for it. The admin is the only safeguard. Consider an email OTP or confirmation link for web-form requests."},
+      {"endpoint": "POST /api/account/delete-request/public", "issue": "A mobile under 10 characters (e.g. '123') returns 422 from Pydantic min_length instead of the friendly 400. The UI still shows formatApiErrorDetail output."},
+      {"endpoint": "POST /api/admin/account-deletions/{id}/approve", "issue": "Unlike the admin_set_account_status endpoint, approve does not write log_activity or _log_security. Account closures done here leave no audit trail in the activity logs. It also does not bump token_version (not a real problem, because get_current_user already rejects deleted users)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin Account Deletions (mobile 390px)", "issues": ["The Action column (Approve/Reject) is off-screen and only reachable by scrolling the table sideways. Consider a card layout on mobile or pinning the action column."]},
+      {"screen": "Admin page", "issues": ["Actions use the native window.prompt instead of a shadcn Dialog with a textarea. This is out of place with the rest of the UI, and some in-app WebViews/PWAs block prompt()."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_account_deletion.py", "/app/backend/tests/helpers_deletion.py", "/app/backend/tests/prep_deletion_ui.py", "/app/test_reports/pytest/account_deletion.xml"],
+  "action_items": [
+    "(Optional) Rate-limit POST /api/account/delete-request/public by IP and email, or add a captcha.",
+    "(Optional) Add log_activity/_log_security calls to the approve and reject endpoints.",
+    "(Optional) Add an email OTP or confirmation link before linking a web-form request to an account.",
+    "(Optional) Improve the mobile layout of the admin deletions table and replace window.prompt with a Dialog."
+  ],
+  "critical_code_review_comments": [
+    "The login block for deleted accounts works: login returns 401 'Invalid email or password.' and get_current_user_from_db rejects old JWTs for deleted users. Re-registering with the same email and resetting the password are also blocked for deleted users.",
+    "Approve clears kyc.pan, kyc.aadhaar, bank and push_subscriptions, but not kyc.pan_name, DOB, address, avatar or upi fields. The page text says 'Profile (name, email, mobile, DOB, address, photo)' is removed, but name, email, mobile, address and DOB stay in the users document. Either align the Privacy/Delete page text with what is actually removed, or anonymise more fields.",
+    "The public endpoint returns the same success message for matched and unmatched requests, so it does not reveal whether an account exists. Good."
+  ],
+  "updated_files": ["/app/backend/tests/test_account_deletion.py", "/app/backend/tests/helpers_deletion.py", "/app/backend/tests/prep_deletion_ui.py"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100%"},
+  "seed_data_creation": "Test customers (test_del_<n>@example.com, name TEST_Del <n>) were inserted directly in the DB, so no real emails were sent. All of them, their deletion requests, their notifications and the test_ui_nobody@example.com web request have been deleted. A pending web-form request for 'nobody@example.com' (reason 'test') already existed before this run and was NOT touched; the main agent probably created it. Note that admin-alert emails went to the admin addresses during tests; this cannot be avoided.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin JWT for API tests: helpers_deletion.admin_token() (plants 2FA code 123456). Admin UI without the login form: set localStorage rt_token_admin=<jwt> and rt_gate_admin='1', and sessionStorage rt_unlocked_<admin_id>, plus a real Chrome UA. Customer UI: rt_token_customer plus rt_unlocked_<uid>. A 'Notifications are blocked' modal appears a few seconds after load; click the 'Later' button. Admin route is /admin/account-deletions (/admin/dashboard is a 404)."
+}

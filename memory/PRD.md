@@ -936,3 +936,10 @@ FIXES: push_service.send_push now awaited everywhere, takes event_key (idempoten
 - 2026-12-03 RESOLVED Chrome-bar (Custom Tab) issue in Play internal-test build. Root cause: Play signs installs with a *deployment* key not shown in Console copy buttons; its SHA-256 (A0:3C:4C:67:…:C3:CF) was obtained from "Download Certificate" (.der) and added. assetlinks now has 4 fingerprints (upload 0C:49, classical 82:FD, PQC 3F:24, deployment A0:3C). Verified via digitalassetlinks.googleapis.com assetlinks:check → linked:true for all. User confirmed "bug clear" after republish. APK inspection confirmed host www.radhikatraders.net, start URL /app/dashboard?source=pwa.
 - Lesson: for TWA fingerprint issues, always get certs via Download Certificate (.der) and compute with openssl; test sideloaded APK to bisect phone vs key.
 - Pending Play Console work (user-side): store listing, data safety, content rating, app access creds, target audience, countries, then production rollout (new personal accounts may need 12 testers / 14 days closed testing).
+
+## 2026-12-03 — Google Play compliance: Privacy Policy + Account Deletion (tested: iteration_46 all pass)
+- `/privacy` (pages/Privacy.jsx) — English policy + Hindi summary, contact from contact settings. `/delete-account` (pages/DeleteAccount.jsx) — public steps + form (email+mobile+reason) → `POST /api/account/delete-request/public`.
+- Customer: Profile → `DeleteAccountCard` (request / pending / cancel). API `GET|POST|DELETE /api/account/delete-request` (`backend/account_deletion_routes.py`).
+- Admin: `/admin/account-deletions` (nav Customers → Account Deletions). Approve → user `account_status=deleted` (login blocked), kyc.pan/aadhaar/bank cleared, email to customer; Reject needs note. Admins get email alert on each request. No hard deletes.
+- Footer links: Privacy Policy, Partner Terms, Delete Account.
+- Play Console URLs to use: Privacy policy = https://www.radhikatraders.net/privacy ; Account deletion = https://www.radhikatraders.net/delete-account
