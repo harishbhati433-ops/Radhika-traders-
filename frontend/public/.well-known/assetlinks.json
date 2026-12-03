@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.radhikatraders.app",
+      "sha256_cert_fingerprints": [
+        "0C:49:BC:AC:24:4F:BB:CE:2E:6B:CF:7B:2D:04:7E:3A:FC:78:B8:40:62:D1:32:5B:E6:7F:44:BB:DC:1D:95:37"
+      ]
+    }
+  }
+]
