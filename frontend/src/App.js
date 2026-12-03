@@ -48,6 +48,9 @@ const CampaignDetail = lazy(() => import("./pages/CampaignDetail"));
 const Partners = lazy(() => import("./pages/Partners"));
 const Signup = lazy(() => import("./pages/auth/Signup"));
 const Terms = lazy(() => import("./pages/Terms"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
+const AdminAccountDeletions = lazy(() => import("./pages/admin/AdminAccountDeletions"));
 const AdminLogin = lazy(() => import("./pages/auth/AdminLogin"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
 const ForgotEmail = lazy(() => import("./pages/auth/ForgotEmail"));
@@ -190,6 +193,8 @@ function App() {
             <Route path="/app/login" element={<Login />} />
             <Route path="/app/signup" element={<Signup />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/employee/login" element={<EmployeeLogin />} />
             <Route path="/employee" element={E(<EmployeeDashboard />)} />
@@ -220,6 +225,7 @@ function App() {
             <Route path="/admin/festivals" element={A(<AdminFestivals />)} />
             <Route path="/admin/kyc" element={A(<AdminKyc />, "clients")} />
             <Route path="/admin/pan-attempts" element={A(<AdminPanAttempts />, "clients")} />
+            <Route path="/admin/account-deletions" element={A(<AdminAccountDeletions />)} />
             <Route path="/admin/broadcast" element={A(<AdminBroadcast />, "reports")} />
             <Route path="/admin/email-log" element={A(<AdminEmailLog />)} />
             <Route path="/admin/leads" element={A(<AdminLeads />, "leads")} />

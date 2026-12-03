@@ -14,6 +14,7 @@ import { Loader2, ShieldCheck, ShieldAlert, ShieldQuestion, Award, ArrowRight } 
 import { SecuritySettings } from "../../components/SecuritySettings";
 import { AppLockSettings } from "../../components/applock/AppLockSettings";
 import { IfscBankInfo } from "../../components/IfscBankInfo";
+import { DeleteAccountCard } from "../../components/DeleteAccountCard";
 
 export default function Profile() {
   const { user, setUser, refresh } = useAuth();
@@ -126,6 +127,7 @@ export default function Profile() {
         <h2 className="mb-4 font-display text-xl font-bold text-slate-900">Security</h2>
         <div className="mb-6"><AppLockSettings /></div>
         <SecuritySettings />
+        <div className="mt-6"><DeleteAccountCard /></div>
       </div>
     </DashboardLayout>
   );

@@ -3833,6 +3833,8 @@ async def _admin_emails() -> list:
 
 visits_api = visits.build(db, require_admin, email_service.send_email, email_service._wrap, _admin_emails)
 api.include_router(visits_api)
+from account_deletion_routes import build_router as build_account_deletion_router  # noqa: E402
+api.include_router(build_account_deletion_router(db, get_current_user, require_admin, _admin_emails, email_service.send_email, email_service._wrap, push_service.notify_one, now_iso))
 app.include_router(api)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 

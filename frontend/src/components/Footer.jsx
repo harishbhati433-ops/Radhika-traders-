@@ -20,6 +20,9 @@ export function Footer() {
             <li><Link to="/partners" className="hover:text-white">Partner With Us</Link></li>
             <li><Link to="/#team" className="hover:text-white">Our Team</Link></li>
             <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
+            <li><Link to="/privacy" data-testid="footer-privacy" className="hover:text-white">Privacy Policy</Link></li>
+            <li><Link to="/terms" data-testid="footer-terms" className="hover:text-white">Partner Terms</Link></li>
+            <li><Link to="/delete-account" data-testid="footer-delete-account" className="hover:text-white">Delete Account</Link></li>
           </ul>
         </div>
         <div>

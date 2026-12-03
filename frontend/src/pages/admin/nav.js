@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, Megaphone, Tag, Users, ArrowDownToLine, Image, ShieldCheck, ShieldAlert, Send, ClipboardList, Lock, FolderUp, Gift, UserCog, History, Wallet, Headphones, CalendarCheck, Camera, MailCheck, PartyPopper, CircleDashed, BookOpen } from "lucide-react";
+import { CreditCard, LayoutDashboard, Megaphone, Tag, Users, ArrowDownToLine, Image, ShieldCheck, ShieldAlert, Send, ClipboardList, Lock, FolderUp, Gift, UserCog, History, Wallet, Headphones, CalendarCheck, Camera, MailCheck, PartyPopper, CircleDashed, BookOpen, UserX } from "lucide-react";
 
 export const adminNav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, adminOnly: true },
@@ -13,6 +13,7 @@ export const adminNav = [
   { to: "/admin/kyc", label: "KYC Management", icon: ShieldCheck, group: "Customers", perm: "clients" },
   { to: "/admin/pan-attempts", label: "PAN Card Attempts", icon: CreditCard, group: "Customers", perm: "clients" },
   { to: "/admin/suspicious-signups", label: "Suspicious Signups", icon: ShieldAlert, group: "Customers", adminOnly: true },
+  { to: "/admin/account-deletions", label: "Account Deletions", icon: UserX, group: "Customers", adminOnly: true },
   { to: "/admin/withdrawals", label: "Withdrawals", icon: ArrowDownToLine, group: "Payments", perm: "withdrawals" },
   { to: "/admin/wallets", label: "Wallet Balances", icon: Wallet, group: "Payments", perm: "payments" },
   { to: "/admin/broadcast", label: "Alerts & Broadcast", icon: Send, group: "Communication", perm: "reports" },
