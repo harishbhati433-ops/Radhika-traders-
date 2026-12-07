@@ -15,7 +15,7 @@ const loggedIn = () => !!getToken("customer");
 
 let SID = null; // per page-load only: a fresh chat every visit/refresh (nothing persisted in storage)
 const sid = () => { if (!SID) { SID = "s" + Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.removeItem(SID_KEY); } catch {} } return SID; };
-const GREETING = { role: "assistant", text: "Namaste! Main Radhika Voice Assistant hoon. Earning, offers, withdrawal, KYC — kuch bhi poochhiye (Hindi/English)." };
+const GREETING = { role: "assistant", text: "नमस्ते! मैं Radhika Voice Assistant हूँ। पैसे कैसे कमाएं, Offers, Withdrawal, KYC — कुछ भी पूछिए। (English में जवाब चाहिए तो बस लिखें \"English me batao\")" };
 const clean = (t) => t.replace(/\[SUPPORT\]/g, "").trim();
 const isHindi = (t) => /[\u0900-\u097F]/.test(t);
 // Speech-only text: strip emoji / pictographs / decorative symbols so TTS never reads "smiling face"; on-screen text is untouched.
