@@ -8,8 +8,8 @@ const API = process.env.REACT_APP_BACKEND_URL;
 const SID_KEY = "rt_assistant_sid";
 const SPEAK_KEY = "rt_assistant_speak";
 const HIDE_ON = ["/app/login", "/app/signup", "/app/forgot-password", "/app/forgot-email"];
-const SUGGEST = ["Earning kaise hoti hai?", "Withdrawal kaise milega?", "KYC kaise karein?", "Abhi kaun se offers live hain?"];
-const SUGGEST_IN = ["Mera wallet balance kitna hai?", "Meri withdrawal ka status?", "Meri KYC verified hai?", "Mere leads ka status batao"];
+const SUGGEST = ["पैसे कैसे कमाएं?", "Demat account kaise khulta hai?", "Withdrawal kaise milega?", "Abhi kaun se offers live hain?"];
+const SUGGEST_IN = ["पैसे कैसे कमाएं?", "Mera wallet balance kitna hai?", "Meri withdrawal ka status?", "Mere leads ka status batao"];
 const authHeaders = () => { const t = getToken("customer"); return t ? { Authorization: `Bearer ${t}` } : {}; };
 const loggedIn = () => !!getToken("customer");
 
@@ -158,10 +158,10 @@ export function AssistantWidget({ enabled = true }) {
   return (
     <>
       {!open && (
-        <button onClick={() => setOpen(true)} data-testid="assistant-open" aria-label="Radhika Voice Assistant" title="Radhika Voice Assistant"
-          className="group fixed bottom-[4.75rem] right-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full bg-slate-950 text-white shadow-lg ring-2 ring-amber-400/70 transition-transform hover:scale-105 sm:bottom-[5.25rem] sm:right-5 sm:h-12 sm:w-12" style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))" }}>
-          <Sparkles className="h-5 w-5 text-amber-400" />
-          <span className="pointer-events-none absolute right-full mr-2 hidden whitespace-nowrap rounded-full bg-slate-950 px-3 py-1.5 text-xs font-bold opacity-0 shadow-lg transition-opacity group-hover:opacity-100 sm:block">Radhika Voice Assistant</span>
+        <button onClick={() => setOpen(true)} data-testid="assistant-open" aria-label="पैसे कैसे कमाएं? AI से पूछें" title="पैसे कैसे कमाएं? AI से पूछें"
+          className="group fixed right-4 z-[60] flex h-11 items-center gap-2 rounded-full bg-slate-950 pl-2 pr-3.5 text-white shadow-lg ring-2 ring-amber-400/70 transition-transform hover:scale-105 sm:right-5 sm:h-12" style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))" }}>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-400/15 sm:h-8 sm:w-8"><Sparkles className="h-4 w-4 text-amber-400 sm:h-5 sm:w-5" /></span>
+          <span className="text-left leading-tight"><span className="block text-xs font-extrabold sm:text-sm">पैसे कैसे कमाएं?</span><span className="block text-[9px] font-semibold text-amber-300 sm:text-[10px]">Ask AI · यहाँ पूछें</span></span>
         </button>
       )}
       {open && (

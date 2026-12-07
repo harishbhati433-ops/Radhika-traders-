@@ -87,6 +87,21 @@ h1, h2, h3, h4, .font-display { font-family: 'Outfit', system-ui, -apple-system,
 }
 .rt-live-dot { animation: rt-pulse-ring 2s infinite; }
 
+@keyframes rt-wa-ring {
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55), 0 6px 20px rgba(16,185,129,0.4); }
+  70% { box-shadow: 0 0 0 14px rgba(16,185,129,0), 0 6px 20px rgba(16,185,129,0.4); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0), 0 6px 20px rgba(16,185,129,0.4); }
+}
+@keyframes rt-wa-shake {
+  0%, 100% { transform: rotate(0); }
+  10%, 30%, 50% { transform: rotate(-14deg); }
+  20%, 40%, 60% { transform: rotate(14deg); }
+  70% { transform: rotate(0); }
+}
+.rt-wa-float { animation: rt-wa-ring 2.2s ease-out infinite; }
+.rt-wa-float svg { animation: rt-wa-shake 3.5s ease-in-out infinite; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .rt-wa-float, .rt-wa-float svg { animation: none; } }
+
 @keyframes rt-fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }

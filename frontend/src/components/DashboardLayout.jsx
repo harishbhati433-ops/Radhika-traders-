@@ -201,10 +201,11 @@ export function DashboardLayout({ nav, children, title }) {
               <span className="hidden lg:block"><ThemeToggle /></span>
               <PushStatusButton />
               {user && user.role !== "admin" && user.role !== "employee" && (
-                <button type="button" data-testid="header-voice-assistant-btn" aria-label="Radhika Voice Assistant" title="Radhika Voice Assistant"
+                <button type="button" data-testid="header-voice-assistant-btn" aria-label="पैसे कैसे कमाएं? यहाँ पूछें" title="पैसे कैसे कमाएं? यहाँ पूछें"
                   onClick={() => window.dispatchEvent(new CustomEvent("rt-assistant-open", { detail: { mic: true } }))}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-amber-400 shadow-sm ring-2 ring-amber-400/70 transition-transform hover:scale-105 active:scale-95">
-                  <Mic className="h-4 w-4" />
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-slate-950 pl-2.5 pr-3 text-amber-400 shadow-sm ring-2 ring-amber-400/70 transition-transform hover:scale-105 active:scale-95">
+                  <Mic className="h-4 w-4 shrink-0" />
+                  <span className="whitespace-nowrap text-[11px] font-bold leading-tight text-white sm:text-xs"><span className="block">पैसे कैसे कमाएं?</span><span className="block text-[9px] font-semibold text-amber-300 sm:text-[10px]">यहाँ पूछें</span></span>
                 </button>
               )}
               <NotificationBell />

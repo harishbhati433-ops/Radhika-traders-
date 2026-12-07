@@ -1,4 +1,4 @@
-import { LayoutDashboard, Megaphone, Wallet, ArrowDownToLine, FileText, User, ClipboardList, Award, FolderDown, BookOpen } from "lucide-react";
+import { LayoutDashboard, Megaphone, Wallet, ArrowDownToLine, FileText, User, ClipboardList, Award, FolderDown, BookOpen, Globe } from "lucide-react";
 
 export const customerNav = [
   { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -11,4 +11,5 @@ export const customerNav = [
   { to: "/app/ebook", label: "Free E-book", icon: BookOpen },
   { to: "/app/welcome-letter", label: "Welcome Letter", icon: Award },
   { to: "/app/profile", label: "Profile & KYC", icon: User },
+  { to: "/", label: "Visit Website", icon: Globe },
 ];

@@ -2,7 +2,18 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Logo } from "./Logo";
 import { useAuth } from "../context/AuthContext";
-import { Menu, X, LayoutDashboard, LogOut, User } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, User, Mic } from "lucide-react";
+
+function AskEarnButton({ compact }) {
+  return (
+    <button type="button" data-testid={compact ? "nav-ask-earn-btn-mobile" : "nav-ask-earn-btn"} aria-label="पैसे कैसे कमाएं? यहाँ पूछें" title="पैसे कैसे कमाएं? यहाँ पूछें"
+      onClick={() => window.dispatchEvent(new CustomEvent("rt-assistant-open", { detail: { mic: true } }))}
+      className={`inline-flex items-center gap-1.5 rounded-full bg-slate-950 text-white shadow-sm ring-2 ring-amber-400/70 transition-transform hover:scale-105 active:scale-95 ${compact ? "h-9 pl-2 pr-2.5" : "h-10 pl-2.5 pr-3.5"}`}>
+      <Mic className="h-4 w-4 shrink-0 text-amber-400" />
+      <span className="text-left leading-tight"><span className="block text-[11px] font-bold sm:text-xs">पैसे कैसे कमाएं?</span><span className="block text-[9px] font-semibold text-amber-300">यहाँ पूछें</span></span>
+    </button>
+  );
+}
 
 const links = [
   { to: "/", label: "Home" },
@@ -37,6 +48,7 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <AskEarnButton />
           {user ? (
             <>
               <Link to={user.role === "admin" ? "/admin" : user.role === "employee" ? "/employee" : "/app/dashboard"} data-testid="nav-dashboard"
@@ -55,9 +67,12 @@ export function Navbar() {
           )}
         </div>
 
-        <button onClick={() => setOpen(!open)} data-testid="nav-mobile-toggle" className="rounded-lg p-2 text-slate-700 lg:hidden">
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-1.5 lg:hidden">
+          <AskEarnButton compact />
+          <button onClick={() => setOpen(!open)} data-testid="nav-mobile-toggle" className="rounded-lg p-2 text-slate-700">
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {open && (
