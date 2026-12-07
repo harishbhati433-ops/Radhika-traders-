@@ -47,16 +47,32 @@ function pickVoice(hindi) {
   return VOICES.find(isF) || null;
 }
 
-function speak(text) {
+function speak(text, { append = false } = {}) {
   try {
-    window.speechSynthesis.cancel();
+    if (!append) window.speechSynthesis.cancel();
+    const clean = forSpeech(text).trim();
+    if (!clean) return;
     const hindi = isHindi(text);
-    const u = new SpeechSynthesisUtterance(forSpeech(text).slice(0, 600));
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 600));
     u.voice = pickVoice(hindi);
     u.lang = u.voice?.lang || (hindi ? "hi-IN" : "en-IN");
     u.rate = 0.95; u.pitch = 1.08; u.volume = 1;
     window.speechSynthesis.speak(u);
   } catch {}
+}
+
+// Speaks finished sentences while the answer is still streaming, so the voice starts within ~1s.
+function makeLiveSpeaker(enabled) {
+  let spoken = 0, started = false;
+  const flush = (full, final) => {
+    if (!enabled) return;
+    const rest = full.slice(spoken);
+    const m = final ? rest.length : Math.max(rest.lastIndexOf("।"), rest.lastIndexOf("\n"), rest.lastIndexOf(". "), rest.lastIndexOf("? "), rest.lastIndexOf("! ")) + 1;
+    if (m <= 0 || (!final && rest.slice(0, m).trim().length < 12)) return;
+    speak(rest.slice(0, m), { append: started });
+    started = true; spoken += m;
+  };
+  return flush;
 }
 
 // Downscale in the browser so uploads stay small; returns a JPEG data URL.
@@ -115,6 +131,7 @@ export function AssistantWidget({ enabled = true }) {
       const res = await fetch(`${API}/api/assistant/chat`, { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ session_id: sid(), message: q, ...(img ? { image_base64: img } : {}) }) });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || "Assistant unavailable"); }
       const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "", full = "", support = false;
+      const live = makeLiveSpeaker(speakOn);
       for (;;) {
         const { value, done } = await reader.read(); if (done) break;
         buf += dec.decode(value, { stream: true });
@@ -122,12 +139,12 @@ export function AssistantWidget({ enabled = true }) {
         for (const p of parts) {
           if (!p.startsWith("data: ")) continue;
           const d = JSON.parse(p.slice(6));
-          if (d.t) { full += d.t; setMsgs((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", text: full, streaming: true }; return c; }); }
+          if (d.t) { full += d.t; live(full, false); setMsgs((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", text: full, streaming: true }; return c; }); }
           if (d.done) support = d.support;
         }
       }
       setMsgs((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", text: full, support: support || full.includes("[SUPPORT]") }; return c; });
-      if (speakOn) speak(full);
+      live(full, true);
     } catch (e) {
       setMsgs((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", text: e.message || "Sorry, please try again.", support: true }; return c; });
     }

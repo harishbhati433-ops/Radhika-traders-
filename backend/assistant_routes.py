@@ -17,7 +17,7 @@ from bson import ObjectId
 import contact_settings
 
 logger = logging.getLogger("assistant")
-MODEL = ("openai", "gpt-5.5")
+MODEL = ("openai", "gpt-5.4-mini")
 MAX_PER_HOUR = 40
 MAX_IMAGES_PER_HOUR = 10
 IMAGE_MAX_BYTES = 6 * 1024 * 1024
