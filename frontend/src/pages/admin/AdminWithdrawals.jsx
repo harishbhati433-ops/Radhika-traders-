@@ -9,7 +9,8 @@ import { PayoutDetails } from "../../components/PayoutDetails";
 import { MarkPaidDialog } from "../../components/MarkPaidDialog";
 import { celebrate } from "../../components/Celebration";
 import { toast } from "sonner";
-import { Check, X, IndianRupee, Receipt, FileText, FileSpreadsheet, Download, Loader2 } from "lucide-react";
+import { Check, X, IndianRupee, Receipt, FileText, FileSpreadsheet, Download, Loader2, Eye, EyeOff } from "lucide-react";
+import { maskEmail, maskName } from "../../lib/mask";
 import { Pager } from "../../components/Pager";
 import { useCan } from "../../lib/perm";
 
@@ -42,6 +43,7 @@ export default function AdminWithdrawals() {
   }, [highlight, list]);
 
   const [busy, setBusy] = useState("");
+  const [privacy, setPrivacy] = useState(false);
   const exportList = async (fmt) => {
     setBusy(fmt);
     try {
@@ -71,6 +73,10 @@ export default function AdminWithdrawals() {
         {[["pdf", FileText, "PDF"], ["excel", FileSpreadsheet, "Excel"], ["csv", Download, "CSV"]].map(([fmt, I, l]) => (
           <button key={fmt} type="button" onClick={() => exportList(fmt)} disabled={!!busy} data-testid={`wd-export-${fmt}`} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-125 disabled:opacity-60">{busy === fmt ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <I className="h-3.5 w-3.5" />} {l}</button>
         ))}
+        <button type="button" onClick={() => setPrivacy((v) => !v)} data-testid="wd-privacy-toggle" aria-pressed={privacy}
+          className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${privacy ? "bg-violet-600 text-white hover:bg-violet-700" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+          {privacy ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {privacy ? "Privacy mode ON" : "Privacy mode (for screenshots)"}
+        </button>
       </div>
       {summary && (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-testid="wd-summary">
@@ -95,7 +101,7 @@ export default function AdminWithdrawals() {
                 <span className="font-mono text-lg font-bold text-slate-900 flex items-center"><IndianRupee className="h-4 w-4" />{w.amount}</span>
                 <span className={`rounded-full border px-2 py-0.5 text-xs font-bold capitalize ${STATUS[w.status]}`}>{w.status}</span>
               </div>
-              <div className="text-sm font-semibold text-slate-700">{w.user_name} <span className="font-normal text-slate-400">· {w.user_email}</span></div>
+              <div className="text-sm font-semibold text-slate-700">{privacy ? maskName(w.user_name) : w.user_name} <span className="font-normal text-slate-400">· {privacy ? maskEmail(w.user_email) : w.user_email}</span></div>
               <div className="text-xs text-slate-500">Requested {(w.created_at || "").slice(0, 10)} · <span className="font-mono" data-testid={`wd-id-${w.id}`}>WD-{w.id.slice(0, 8)}</span></div>
               {w.admin_note && <div className="text-xs text-rose-500">Note: {w.admin_note}</div>}
               {w.status === "paid" && (w.proof_url || w.utr) && (
@@ -104,7 +110,7 @@ export default function AdminWithdrawals() {
                   {w.proof_url && <a href={fileUrl(w.proof_url)} target="_blank" rel="noreferrer" className="font-semibold underline" data-testid={`wd-proof-link-${w.id}`}>View proof</a>}
                 </div>
               )}
-              <PayoutDetails w={w} />
+              <PayoutDetails w={w} privacy={privacy} />
             </div>
             {can.edit && <div className="flex flex-wrap gap-2">
               {w.status === "pending" && <button onClick={() => update(w, "approved")} data-testid={`wd-approve-${w.id}`} className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white"><Check className="h-3.5 w-3.5" /> Approve</button>}

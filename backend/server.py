@@ -1418,7 +1418,7 @@ async def join_info(slug: str, request: Request, background: BackgroundTasks, re
                          "payout_amount": c.get("payout_amount", 0), "customer_benefit": c.get("customer_benefit", ""), "slug": slug,
                          "category": c.get("category", ""), "description": (c.get("description") or "")[:400]},
             "fields": [f for f in c.get("lead_fields", []) if f.get("enabled")],
-            "referred_by": _mask_name(partner.get("name")) if partner else None, "ref": ref}
+            "referred_by": _short_name(partner.get("name")) if partner else None, "ref": ref}
 
 
 @api.post("/leads/{slug}")
@@ -2247,9 +2247,17 @@ async def get_transactions(user: dict = Depends(get_current_user)):
     return [{**{k: v for k, v in t.items() if k != "_id"}, "id": str(t["_id"])} for t in txns]
 
 
-def _mask_name(name: str) -> str:
+def _short_name(name: str) -> str:
     parts = (name or "Partner").strip().split()
     return parts[0] + (f" {parts[-1][0]}." if len(parts) > 1 else "")
+
+
+def _mask_name(name: str) -> str:
+    """'harish bhati' -> 'Ha••••••••ti' — first 2 + last 2 letters only."""
+    n = " ".join((name or "Partner").strip().split()).title()
+    if len(n) <= 4:
+        return n[0] + "•••"
+    return n[:2] + "•" * min(len(n) - 4, 8) + n[-2:]
 
 
 @api.get("/leaderboard")
@@ -2269,9 +2277,9 @@ async def leaderboard(user: dict = Depends(get_current_user)):
         u = users.get(r["_id"])
         if not u or u.get("role") != "customer":
             continue
-        ranked.append({"user_id": r["_id"], "name": _mask_name(u.get("name")), "earned": round(r["earned"], 2), "count": r["count"]})
+        ranked.append({"user_id": r["_id"], "name": _mask_name(u.get("name")), "full_name": " ".join((u.get("name") or "Partner").split()).title(), "earned": round(r["earned"], 2), "count": r["count"]})
     me = next(({"rank": i + 1, **r} for i, r in enumerate(ranked) if r["user_id"] == user["id"]), None)
-    top = [{"rank": i + 1, "name": r["name"], "earned": r["earned"], "count": r["count"], "is_me": r["user_id"] == user["id"]}
+    top = [{"rank": i + 1, "name": r["full_name"] if r["user_id"] == user["id"] else r["name"], "earned": r["earned"], "count": r["count"], "is_me": r["user_id"] == user["id"]}
            for i, r in enumerate(ranked[:10])]
     return {"month": now.strftime("%B %Y"), "top": top, "me": me and {"rank": me["rank"], "earned": me["earned"], "count": me["count"]}, "total_partners": len(ranked)}
 

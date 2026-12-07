@@ -120,6 +120,7 @@ export function AssistantWidget({ enabled = true }) {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hidden = !enabled || HIDE_ON.includes(pathname) || pathname.startsWith("/admin") || pathname.startsWith("/employee") || pathname.startsWith("/rt-");
+  const inPortal = pathname.startsWith("/app");
 
   const ask = async (text) => {
     const q = (text || input).trim();
@@ -174,13 +175,19 @@ export function AssistantWidget({ enabled = true }) {
   if (hidden) return null;
   return (
     <>
-      {!open && (
+      {!open && (inPortal ? (
+        <button onClick={() => setOpen(true)} data-testid="assistant-open" aria-label="Radhika Voice Assistant" title="Radhika Voice Assistant"
+          className="group fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-slate-950 text-white shadow-lg ring-2 ring-amber-400/70 transition-transform hover:scale-105 sm:right-5 sm:h-12 sm:w-12" style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))" }}>
+          <Sparkles className="h-5 w-5 text-amber-400" />
+          <span className="pointer-events-none absolute right-full mr-2 hidden whitespace-nowrap rounded-full bg-slate-950 px-3 py-1.5 text-xs font-bold opacity-0 shadow-lg transition-opacity group-hover:opacity-100 sm:block">Radhika Voice Assistant</span>
+        </button>
+      ) : (
         <button onClick={() => setOpen(true)} data-testid="assistant-open" aria-label="पैसे कैसे कमाएं? AI से पूछें" title="पैसे कैसे कमाएं? AI से पूछें"
-          className="group fixed right-4 z-[60] flex h-11 items-center gap-2 rounded-full bg-slate-950 pl-2 pr-3.5 text-white shadow-lg ring-2 ring-amber-400/70 transition-transform hover:scale-105 sm:right-5 sm:h-12" style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))" }}>
+          className="group fixed right-4 z-40 flex h-11 items-center gap-2 rounded-full bg-slate-950 pl-2 pr-3.5 text-white shadow-lg ring-2 ring-amber-400/70 transition-transform hover:scale-105 sm:right-5 sm:h-12" style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))" }}>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-400/15 sm:h-8 sm:w-8"><Sparkles className="h-4 w-4 text-amber-400 sm:h-5 sm:w-5" /></span>
           <span className="text-left leading-tight"><span className="block text-xs font-extrabold sm:text-sm">पैसे कैसे कमाएं?</span><span className="block text-[9px] font-semibold text-amber-300 sm:text-[10px]">Ask AI · यहाँ पूछें</span></span>
         </button>
-      )}
+      ))}
       {open && (
         <div data-testid="assistant-panel" className="fixed bottom-4 right-4 z-[70] flex h-[min(34rem,calc(100vh-2rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-center gap-3 border-b-4 border-amber-400 bg-[#991B1B] px-4 py-3 text-white">

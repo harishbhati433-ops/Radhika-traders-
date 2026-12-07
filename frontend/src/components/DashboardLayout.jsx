@@ -23,6 +23,7 @@ import { FestiveStrip, festVars } from "./FestivalTheme";
 import { Fireworks } from "./Fireworks";
 import { ComingSoonLinks } from "./ComingSoonLinks";
 import { PanSidebarMenu } from "./PanSidebarMenu";
+import { maskEmail } from "../lib/mask";
 
 function ThemeToggle({ compact }) {
   const [theme, setT] = useState(getTheme());
@@ -72,6 +73,7 @@ export function DashboardLayout({ nav, children, title }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const isEmp = user?.role === "employee";
+  const isAdmin = user?.role === "admin";
   const items = navForUser(nav, user);
   const routePerm = ROUTE_PERM[loc.pathname];
   const viewOnly = isEmp && routePerm && !canUser(user, routePerm, "edit");
@@ -138,9 +140,19 @@ export function DashboardLayout({ nav, children, title }) {
       <div className="mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-br from-red-600 to-red-900 p-3 text-white">
         <SidebarAvatarButton />
         <div className="min-w-0">
-          <div className="text-[11px] text-red-100">{isEmp ? "Employee" : t("Signed in as")}</div>
-          <div className="truncate text-sm font-display font-bold">{user?.name}</div>
-          <div className="truncate text-[11px] text-red-200">{isEmp ? `@${user?.username}` : user?.email}</div>
+          {isAdmin ? (
+            <>
+              <div className="text-[11px] text-red-100">Radhika Traders</div>
+              <div className="truncate text-sm font-display font-bold" data-testid="sidebar-identity">Admin Panel</div>
+              <div className="truncate text-[11px] text-red-200">{user?.name}</div>
+            </>
+          ) : (
+            <>
+              <div className="text-[11px] text-red-100">{isEmp ? "Employee" : t("Signed in as")}</div>
+              <div className="truncate text-sm font-display font-bold" data-testid="sidebar-identity">{user?.name}</div>
+              <div className="truncate text-[11px] text-red-200">{isEmp ? `@${user?.username}` : <>{user?.referral_code && <span className="font-mono font-bold text-amber-200">ID {user.referral_code}</span>}{user?.referral_code && user?.email ? " · " : ""}{maskEmail(user?.email)}</>}</div>
+            </>
+          )}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:thin]">{sideLinks}{isCust && <ComingSoonLinks onNavigate={() => setOpen(false)} />}</div>
@@ -159,13 +171,13 @@ export function DashboardLayout({ nav, children, title }) {
       {isCust && fest?.fireworks && <Fireworks fixed zone="any" />}
       {isCust && <FestiveStrip fest={fest} />}
       {/* Top bar (mobile) */}
-      <div className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3 sm:px-4 lg:hidden">
+      <div className={`sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3 transition-opacity sm:px-4 lg:hidden ${open ? "opacity-0" : ""}`}>
         <Link to="/" className="min-w-0 shrink"><Logo size="sm" /></Link>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <GlobalSearch compact />
           <ThemeToggle compact />
           <button onClick={() => setOpen(!open)} data-testid="dash-mobile-toggle" aria-label="Open menu" className="rounded-lg p-2 text-slate-700">
-            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            <Menu className="h-6 w-6" />
           </button>
         </div>
       </div>
