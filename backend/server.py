@@ -32,6 +32,7 @@ from auth_utils import (
     generate_referral_code, get_current_user_from_db, ACCOUNT_STATUS_MESSAGES,
 )
 import email_service
+import lead_timeline
 from email_service import send_otp_email, send_payment_email, send_campaign_live_email, send_campaign_status_email, campaign_live_html, campaign_status_html, send_broadcast_email, send_welcome_email, welcome_letter_paragraphs, send_report_email, send_admin_withdrawal_alert, send_email, _wrap
 from storage_service import init_storage, put_object, get_object, cache_object, APP_NAME
 from share_kit import qr_png, poster_png
@@ -1629,7 +1630,7 @@ async def admin_update_lead(lid: str, body: LeadStatusIn, request: Request, admi
         upd["account_status"] = body.account_status
     if body.reject_reason is not None:
         upd["reject_reason"] = body.reject_reason
-    await db.leads.update_one({"_id": l["_id"]}, {"$set": upd})
+    await db.leads.update_one({"_id": l["_id"]}, {"$set": upd, "$push": {"status_history": lead_timeline.history_entry(admin.get("username") or admin["email"], body.status, body.account_status, body.reject_reason or "")}})
     rewards_info = {}
     if l.get("partner_id") and body.status == "approved":
         rewards_info = await rewards_api.on_lead_approved({**l, **upd})
@@ -1670,10 +1671,10 @@ async def admin_fund_lead(lid: str, body: LeadFundIn, request: Request, admin: d
                                       "campaign_id": l.get("campaign_id"), "lead_id": str(l["_id"]), "lead_ref": l["lead_id"], "status": "completed",
                                       "source": "lead_fund", "created_by": admin["email"], "created_at": now_iso()})
     entry = {"amount": amount, "note": body.note.strip(), "ref_id": ref_id, "at": now_iso(), "by": admin["email"]}
-    await db.leads.update_one({"_id": l["_id"]}, {"$push": {"fund_history": entry}, "$inc": {"fund_total": amount}, "$set": {"updated_at": now_iso()}})
+    await db.leads.update_one({"_id": l["_id"]}, {"$push": {"fund_history": entry, "status_history": lead_timeline.history_entry(admin["email"], note=f"₹{amount:g} credited · {body.note.strip()}", event="paid")}, "$inc": {"fund_total": amount}, "$set": {"updated_at": now_iso()}})
     await rewards_api.apply_pending_adjustments(l["partner_id"])
-    await push_service.notify_one({"user_id": l["partner_id"], "title": f"₹{amount:g} credited for lead {l['lead_id']}",
-                                       "body": f"{l.get('campaign_name', '')} · added to your wallet by Radhika Traders.", "link": "/app/wallet",
+    await push_service.notify_one({"user_id": l["partner_id"], "title": f"🎉 Congratulations! ₹{amount:g} added to your wallet",
+                                       "body": f"Lead {l['lead_id']} · {l.get('campaign_name', '')} — payout credited by Radhika Traders.", "link": f"/app/my-leads/{l['_id']}",
                                        "type": "wallet", "read": False, "created_at": now_iso()})
     wallet = await compute_wallet(l["partner_id"])
     await log_activity(admin, "lead_fund_added", request, entity_type="lead", entity_id=l["lead_id"], entity_label=l.get("customer_name", ""),
@@ -3868,6 +3869,7 @@ visits_api = visits.build(db, require_admin, email_service.send_email, email_ser
 api.include_router(visits_api)
 from account_deletion_routes import build_router as build_account_deletion_router  # noqa: E402
 api.include_router(build_account_deletion_router(db, get_current_user, require_admin, _admin_emails, email_service.send_email, email_service._wrap, push_service.notify_one, now_iso))
+api.include_router(lead_timeline.build_router(db, get_current_user, require_perm))
 app.include_router(api)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 

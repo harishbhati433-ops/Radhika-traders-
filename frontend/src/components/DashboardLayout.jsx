@@ -24,6 +24,7 @@ import { Fireworks } from "./Fireworks";
 import { ComingSoonLinks } from "./ComingSoonLinks";
 import { PanSidebarMenu } from "./PanSidebarMenu";
 import { maskEmail } from "../lib/mask";
+import { LeadFundCelebration } from "./LeadFundCelebration";
 
 function ThemeToggle({ compact }) {
   const [theme, setT] = useState(getTheme());
@@ -230,6 +231,7 @@ export function DashboardLayout({ nav, children, title }) {
           )}
           {isEmp && <AttendanceNudge />}
           {children}
+        {!isEmp && !isAdmin && <LeadFundCelebration />}
         </main>
         <PushPrompt />
       </div>

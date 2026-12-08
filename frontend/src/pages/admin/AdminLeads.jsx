@@ -8,6 +8,7 @@ import { CampaignChip } from "../../components/CampaignChip";
 import { LeadExport, DATE_PRESETS, presetRange } from "../../components/LeadExport";
 import { CopyValue } from "../../components/CopyValue";
 import { LeadFundDialog } from "../../components/LeadFundDialog";
+import { AdminLeadJourney } from "../../components/AdminLeadJourney";
 import { Input } from "../../components/ui/input";
 import { toast } from "sonner";
 import { Search, Eye, X, CheckCircle, XCircle, Clock, Users, Building2, Wallet, CalendarDays, Copy, TrendingUp, AlertTriangle } from "lucide-react";
@@ -167,6 +168,7 @@ export default function AdminLeads() {
                 <button onClick={() => update(view, { account_status: "rejected" })} data-testid="lead-account-rejected" className="rounded-full bg-slate-700 px-3 py-1.5 text-xs font-bold text-white">Account Rejected</button>
               </div>}
             </div>
+            <AdminLeadJourney leadId={view.id} refreshKey={`${view.status}-${view.account_status}-${view.fund_total || 0}`} />
             {canPay.edit && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4" data-testid="lead-fund-section">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

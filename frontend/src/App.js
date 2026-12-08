@@ -62,6 +62,7 @@ const WelcomeLetter = lazy(() => import("./pages/customer/WelcomeLetter"));
 const Statements = lazy(() => import("./pages/customer/Statements"));
 const CustomerCampaigns = lazy(() => import("./pages/customer/CustomerCampaigns"));
 const MyLeads = lazy(() => import("./pages/customer/MyLeads"));
+const LeadDetail = lazy(() => import("./pages/customer/LeadDetail"));
 const Reports = lazy(() => import("./pages/customer/Reports"));
 const ComingSoon = lazy(() => import("./pages/customer/ComingSoon"));
 const EbookReader = lazy(() => import("./pages/customer/EbookReader"));
@@ -210,6 +211,7 @@ function App() {
             <Route path="/app/profile" element={C(<Profile />)} />
             <Route path="/app/welcome-letter" element={C(<WelcomeLetter />)} />
             <Route path="/app/my-leads" element={C(<MyLeads />)} />
+            <Route path="/app/my-leads/:id" element={C(<LeadDetail />)} />
             <Route path="/app/reports" element={C(<Reports />)} />
             <Route path="/app/bill-payments" element={C(<ComingSoon kind="bills" />)} />
             <Route path="/app/ebook" element={C(<EbookReader />)} />
