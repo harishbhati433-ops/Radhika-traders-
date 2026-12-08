@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { adminNav } from "./nav";
 import api, { formatApiErrorDetail } from "../../lib/api";
-import { PhoneLink, EmailLink } from "../../components/ContactLinks";
+import { PhoneLink, EmailLink, WhatsAppLink } from "../../components/ContactLinks";
 import { CampaignChip } from "../../components/CampaignChip";
 import { LeadExport, DATE_PRESETS, presetRange } from "../../components/LeadExport";
 import { CopyValue } from "../../components/CopyValue";
@@ -117,7 +117,7 @@ export default function AdminLeads() {
             {list.map((l) => (
               <tr key={l.id} data-testid={`lead-row-${l.id}`}>
                 <td className="p-3 font-mono text-xs font-bold text-slate-700"><span className="inline-flex items-center gap-0.5">{l.lead_id}<CopyValue value={l.lead_id} label="Lead ID" testId={`copy-leadid-${l.id}`} /></span>{l.token && <div className="mt-1 inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800" data-testid={`lead-token-${l.id}`}>{l.token}<CopyValue value={l.token} label="User Unique ID" testId={`copy-token-${l.id}`} /></div>}</td>
-                <td className="p-3"><div className="inline-flex items-center gap-0.5 font-semibold text-slate-900">{l.customer_name || "—"}<CopyValue value={l.customer_name} label="Name" testId={`copy-name-${l.id}`} /></div><div className="mt-1 flex flex-wrap items-center gap-1"><PhoneLink value={l.mobile} /><CopyValue value={l.mobile} label="Mobile" testId={`copy-mobile-${l.id}`} /><EmailLink value={l.email} /><CopyValue value={l.email} label="Email" testId={`copy-email-${l.id}`} /></div></td>
+                <td className="p-3"><div className="inline-flex items-center gap-0.5 font-semibold text-slate-900">{l.customer_name || "—"}<CopyValue value={l.customer_name} label="Name" testId={`copy-name-${l.id}`} /></div><div className="mt-1 flex flex-wrap items-center gap-1"><PhoneLink value={l.mobile} /><WhatsAppLink value={l.mobile} name={l.customer_name} testId={`lead-whatsapp-${l.id}`} text={`Namaste ${l.customer_name || ""} ji, Radhika Traders se. Aapke ${l.campaign_name || ""} application ke baare mein baat karni thi.`} /><CopyValue value={l.mobile} label="Mobile" testId={`copy-mobile-${l.id}`} /><EmailLink value={l.email} /><CopyValue value={l.email} label="Email" testId={`copy-email-${l.id}`} /></div></td>
                 <td className="p-3"><CampaignChip name={l.campaign_name} testId={`lead-campaign-${l.id}`} /></td>
                 <td className="p-3"><div className="font-medium text-slate-800">{l.partner_name || "Direct"}</div><div className="font-mono text-[10px] text-slate-400">{l.ref_code}</div></td>
                 <td className="p-3"><div className="flex flex-col gap-1"><Badge s={l.status} testId={`lead-status-${l.id}`} /><Badge s={l.account_status} account />{l.status === "duplicate" && l.duplicate_of && <span className="text-[10px] font-mono text-violet-600" data-testid={`lead-dup-of-${l.id}`}>of {l.duplicate_of}</span>}</div></td>

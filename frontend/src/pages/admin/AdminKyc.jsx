@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { adminNav } from "./nav";
 import api, { formatApiErrorDetail, fileUrl } from "../../lib/api";
-import { PhoneLink, EmailLink } from "../../components/ContactLinks";
+import { PhoneLink, EmailLink, WhatsAppLink } from "../../components/ContactLinks";
 import { toast } from "sonner";
 import { ShieldCheck, ShieldX, ShieldOff, Clock, Eye, X, Pencil, Search, RotateCcw, Loader2 } from "lucide-react";
 import { CustomerEditDialog } from "../../components/CustomerEditDialog";
@@ -87,7 +87,7 @@ export default function AdminKyc() {
           <div key={u.id} data-testid={`kyc-row-${u.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-900">{u.name}</span><span data-testid={`kyc-status-${u.id}`} className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${TONE[u.kyc.status]}`}>{STATUS_LABEL[u.kyc.status] || u.kyc.status}</span><span className="font-mono text-[11px] text-slate-400">Client ID {u.referral_code}</span><CopyValue value={u.referral_code} label="Client ID" testId={`kyc-copy-client-${u.id}`} /></div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5"><PhoneLink value={u.mobile} testId={`kyc-phone-${u.id}`} /><EmailLink value={u.email} testId={`kyc-email-${u.id}`} /></div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5"><PhoneLink value={u.mobile} testId={`kyc-phone-${u.id}`} /><WhatsAppLink value={u.mobile} name={u.name} testId={`kyc-whatsapp-${u.id}`} text={`Namaste ${u.name || ""} ji, Radhika Traders se. Aapki KYC ke baare mein baat karni thi.`} /><EmailLink value={u.email} testId={`kyc-email-${u.id}`} /></div>
               <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-slate-500" data-testid={`kyc-bank-${u.id}`}>
                 {u.kyc.status === "not_submitted" ? <span className="italic">Customer has not submitted KYC yet.</span> : <>
                 <span>PAN <b className="font-mono">{u.kyc.pan}</b></span><CopyValue value={u.kyc.pan} label="PAN" testId={`kyc-copy-pan-${u.id}`} />
@@ -121,7 +121,7 @@ export default function AdminKyc() {
                 <div key={k}><dt className="text-[11px] uppercase tracking-wider text-slate-400">{k}</dt><dd className={`flex items-center gap-0.5 font-semibold text-slate-900 break-all ${k === "Status" ? "capitalize" : ""}`}>{v}{copyKey && v !== "—" && <CopyValue value={v} label={k} testId={`kyc-detail-copy-${copyKey}`} />}</dd></div>
               ))}
             </dl>
-            <div className="mt-3 flex flex-wrap gap-1.5"><PhoneLink value={view.mobile} /><EmailLink value={view.email} /></div>
+            <div className="mt-3 flex flex-wrap gap-1.5"><PhoneLink value={view.mobile} /><WhatsAppLink value={view.mobile} name={view.name} text={`Namaste ${view.name || ""} ji, Radhika Traders se. Aapki KYC ke baare mein baat karni thi.`} /><EmailLink value={view.email} /></div>
             {view.bank?.upi_qr_url && <img src={fileUrl(view.bank.upi_qr_url)} alt="UPI QR" className="mt-3 h-28 w-28 rounded-lg border object-contain" />}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button onClick={() => { setEdit(view); setView(null); }} data-testid="kyc-detail-edit" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"><Pencil className="h-3.5 w-3.5" /> Edit Details</button>
