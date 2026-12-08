@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useLivePoll } from "../../lib/useLivePoll";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { customerNav } from "./nav";
@@ -12,7 +13,8 @@ export default function CustomerCampaigns() {
   const [all, setAll] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [params] = useSearchParams();
+  const [category, setCategory] = useState(params.get("category") || "");
 
   useLivePoll(() => {
     api.get("/campaigns").then(({ data }) => setAll(data));

@@ -3,6 +3,7 @@ import { useLivePoll } from "../../lib/useLivePoll";
 import { Link } from "react-router-dom";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { Leaderboard } from "../../components/Leaderboard";
+import { EarnGrid } from "../../components/EarnGrid";
 import { OfferBanners } from "../../components/OfferBanners";
 import { WelcomeModal } from "../../components/WelcomeModal";
 import { ReferEarnSection } from "../../components/ReferEarnSection";
@@ -66,6 +67,8 @@ export default function CustomerDashboard() {
       {fest && <FestivalDashHero fest={fest} name={firstName} />}
 
       <OfferBanners />
+
+      <EarnGrid />
 
       <ScratchCards onScratched={() => api.get("/wallet").then(({ data }) => setWallet(data))} collapsible />
 

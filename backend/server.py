@@ -1239,6 +1239,24 @@ async def list_categories(all: bool = False):
     return [{"id": str(c["_id"]), "name": c["name"], "slug": c["slug"], "enabled": c.get("enabled", True)} for c in cats]
 
 
+@api.get("/earn-categories")
+async def earn_categories(response: Response, user: dict = Depends(get_current_user)):
+    """Dashboard 'Share & Earn' grid: max payout + offer count per category, from live campaigns only (auto-updates)."""
+    response.headers["Cache-Control"] = "no-store"
+    rows = await db.campaigns.aggregate([
+        {"$match": {"status": "live", "offer_enabled": {"$ne": False}}},
+        {"$group": {"_id": {"$ifNull": ["$category", ""]}, "max_payout": {"$max": "$payout_amount"}, "count": {"$sum": 1}, "types": {"$addToSet": "$campaign_type"}}},
+        {"$sort": {"max_payout": -1}},
+    ]).to_list(50)
+    cats = {c["name"]: c for c in await db.categories.find({"is_deleted": False, "enabled": True}, {"name": 1, "slug": 1}).to_list(200)}
+    out = []
+    for r in rows:
+        name = r["_id"] or "More Offers"
+        out.append({"name": name, "slug": cats.get(name, {}).get("slug", re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")), "max_payout": round(r.get("max_payout") or 0), "count": r["count"], "types": [t for t in r.get("types", []) if t]})
+    top = max((o["max_payout"] for o in out), default=0)
+    return {"items": out, "top_payout": top, "total_offers": sum(o["count"] for o in out)}
+
+
 @api.post("/categories")
 async def create_category(body: CategoryIn, request: Request, admin: dict = Depends(require_perm("campaigns", "edit"))):
     doc = {"name": body.name, "slug": slugify(body.name), "enabled": body.enabled,
