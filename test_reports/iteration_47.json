@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the Lead journey timeline feature end to end, on the backend and in the UI. Backend: 12 of 12 pytest tests pass (test_lead_timeline.py). They cover customer GET /my-leads/{id}: owned lead, not-owned lead/invalid id/unknown id return 404, no auth returns 401/403, and the existing rejected lead 6aca803a… shows 'Application rejected'. Admin PATCH: account_opened, then approved, then trade_done; status_history grows to 3 entries; the summary stays in_progress until trade_done plus approved, then becomes success. Rejected lead: state rejected with reject_reason as subtitle. Duplicate lead: state duplicate with steps [duplicate, submitted], and PATCH is locked with 400. Fund: transaction created, status_history event 'paid', push notification '🎉 Congratulations! ₹123 added to your wallet', /me/celebrations returns it, /seen empties it. Unit tests cover the SIP labels and the Account Opening success path. Frontend customer (390px): the celebration modal shows ₹77, close dismisses it and it does not come back after reload. The My Leads Status button opens /app/my-leads/{id} with every required testid; tel:+91… and wa.me/91… links are correct; payout ₹500; Success with '₹77 credited to wallet'; steps newest first; the pending lead shows 'In progress / Account opening pending'; an unknown id shows lead-detail-error. Frontend admin (1920px): View Details shows admin-lead-journey with customer and partner contact links. Clicking Account Open, Trade Done and Approve refreshed the journey each time (Trade pending, then Payout pending, then Success).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "lead_timeline.build_timeline", "issue": "The 'paid' (Payout credited, 'Commission added to your wallet') step is marked done, and the summary says 'Trade done · payout credited', as soon as the lead is approved and trade_done. This happens even when no fund was added (fund_total ₹0, nothing credited; approval does not credit the wallet, and compute_wallet only uses transactions). The customer is told money was credited when it was not. Suggest: on approval without fund, show the paid step as 'current' ('Payout processing'). Mark it done only when a status_history event=='paid' or fund_history exists. Alternatively, reword the step to 'Approved'."},
+      {"endpoint": "lead_timeline.build_timeline", "issue": "For legacy leads with no status_history, the reached 'at' falls back to lead.updated_at. If updated_at is also missing, at=None and the stage is shown as not reached, even though account_status says it was reached. Example: a unit lead with account_opened and no updated_at shows 'Account opening pending'. The fallback should mark the stage done even when no timestamp is available."},
+      {"endpoint": "POST /api/me/celebrations/seen", "issue": "Marks every uncelebrated lead_fund transaction as celebrated, with no 7-day or type=='credit' filter. This is harmless but differs from the GET filter."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LeadFundCelebration vs PushPrompt", "issue": "On dashboard load the 'Notifications are blocked' push-prompt dialog (Radix, z-50 with an overlay) opens on top of the fund-celebration modal and intercepts clicks. The user has to press 'Later' before they can see or close the celebration. Suggest suppressing PushPrompt while the celebration is open, or showing the celebration after the prompt closes.", "selector": "[data-testid='push-prompt'], [data-testid='fund-celebration-close']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Customer Lead Status (current step)", "issues": ["The 'Account opened' step in the current/Pending state shows the hint 'Account is active. Customer's first trade is pending.', which contradicts the Pending state. The current-state hint should describe what is pending.", "On mobile the floating AI and WhatsApp FABs overlap the timeline hint text on the right edge. Add bottom/right padding."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lead_timeline.py", "/app/backend/tests/prep_lead_timeline_ui.py", "/app/test_reports/pytest/lead_timeline.xml"],
+  "action_items": [
+    "Mark the 'Payout credited' step and the success subtitle as done only after an actual fund (event 'paid' / fund_history); otherwise show the payout as pending or processing.",
+    "Stop PushPrompt from covering the fund-celebration modal.",
+    "(Minor) Use a different hint for the current/pending step; fix the legacy fallback when updated_at is missing; add padding for the mobile FABs."
+  ],
+  "critical_code_review_comments": [
+    "admin_update_lead does ObjectId(lid) without an is_valid check, so an invalid id returns 500 (pre-existing).",
+    "The status_history push is correct. The journey refreshKey is status-account_status-fund_total, so it refreshes on every status button and after a fund.",
+    "Ownership check in /my-leads/{id} is correct (404 for other users' leads, so no enumeration)."
+  ],
+  "updated_files": ["/app/backend/tests/test_lead_timeline.py", "/app/backend/tests/prep_lead_timeline_ui.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% of requested flows (1 medium overlay UX issue)"},
+  "seed_data_creation": "TEST_TL*/TEST_UI* leads were created through the public form for axis-mutual-fund-sip with ref RTA12499. They, their transactions, scratch cards, pending adjustments and notifications were deleted by lead id. activity_logs entries remain. Existing testcust leads were not modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run python3 /app/backend/tests/prep_lead_timeline_ui.py to create a funded lead and a pending lead (writes /tmp/tl_ctx.json with tokens). Customer UI: localStorage rt_token_customer plus sessionStorage rt_unlocked_<uid>. Admin UI: open /rt-control-hb27, then set rt_token_admin, rt_gate_admin='1' and rt_unlocked_<admin_id>, plus a Chrome UA. Dismiss push-prompt 'Later' first. The only live campaign is axis-mutual-fund-sip (campaign_type First Trade, despite the name). Clean up with test_lead_timeline._cleanup_lead(id)."
+}
