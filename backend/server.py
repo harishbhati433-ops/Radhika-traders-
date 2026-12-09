@@ -168,6 +168,7 @@ class RegisterIn(BaseModel):
     terms_version: Optional[str] = ""
     device_fp: Optional[str] = ""
     device_id: Optional[str] = ""
+    transaction_pin: Optional[str] = ""  # optional at signup; can still be set later in Profile → Security
 
 
 class SettingsIn(BaseModel):
@@ -560,6 +561,12 @@ async def register(body: RegisterIn, request: Request):
     ref_code = (body.referred_by or "").strip().upper()
     if ref_code and not await db.users.find_one({"referral_code": ref_code, "role": "customer"}):
         ref_code = ""  # unknown code: still let the account be created, just without a referrer
+    txn_pin = (body.transaction_pin or "").strip()
+    if txn_pin:
+        if not re.fullmatch(r"\d{4,6}", txn_pin):
+            raise HTTPException(status_code=400, detail="Transaction PIN must be a 4–6 digit number")
+        if txn_pin == body.password:
+            raise HTTPException(status_code=400, detail="Transaction PIN must be different from your login password")
     doc = {
         "name": body.name,
         "email": email,
@@ -577,6 +584,10 @@ async def register(body: RegisterIn, request: Request):
         "signup_device": {"fp": (body.device_fp or "")[:64], "id": (body.device_id or "")[:64], "ip": _client_ip(request), "ua": (request.headers.get("user-agent") or "")[:200], "at": now_iso()},
         "created_at": now_iso(),
     }
+    if txn_pin:
+        doc["txn_password_hash"] = hash_password(txn_pin)
+        doc["txn_failed"] = 0
+        doc["txn_set_at_signup"] = True
     if existing:
         await db.users.update_one({"email": email}, {"$set": doc})
     else:
@@ -2353,14 +2364,17 @@ async def request_withdrawal(body: WithdrawIn, request: Request, background: Bac
 async def _notify_admin_withdrawal(w: dict, customer_id: str, origin: str):
     when = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %B %Y, %I:%M %p IST")
     link = staff_gates.link(origin, "admin", f"/admin/withdrawals?highlight={w['id']}")
-    admins = await db.users.find({"role": "admin"}, {"email": 1, "_id": 1}).to_list(10)
+    admins = await db.users.find({"role": "admin", "account_status": {"$ne": "deleted"}}, {"email": 1, "_id": 1}).to_list(10)
     emails = {a["email"] for a in admins if a.get("email")} | {os.environ.get("ADMIN_EMAIL", "").lower(), contact_settings.CONTACT["owner_email"]} - {""}
     for email in emails:
         await send_admin_withdrawal_alert(email, w, customer_id, when, link)
-    if admins:
-        await push_service.notify_many([{"user_id": str(a["_id"]), "title": f"New withdrawal request ₹{w['amount']:g}",
-                                             "body": f"{w.get('user_name')} ({customer_id}) · {w.get('method')} · Pending", "link": "/admin/withdrawals",
-                                             "type": "withdrawal", "read": False, "created_at": now_iso()} for a in admins])
+    # employees who can see/handle withdrawals get the same in-app + push alert
+    staff = await db.users.find({"role": "employee", "account_status": "active", "permissions.withdrawals": {"$in": ["view", "edit"]}}, {"_id": 1}).to_list(200)
+    recipients = [str(a["_id"]) for a in admins] + [str(e["_id"]) for e in staff]
+    if recipients:
+        await push_service.notify_many([{"user_id": uid, "title": f"New withdrawal request ₹{w['amount']:g}",
+                                             "body": f"{w.get('user_name')} ({customer_id}) · {w.get('method')} · Pending", "link": f"/admin/withdrawals?highlight={w['id']}",
+                                             "type": "withdrawal", "read": False, "created_at": now_iso()} for uid in recipients])
 
 
 @api.get("/withdrawals")

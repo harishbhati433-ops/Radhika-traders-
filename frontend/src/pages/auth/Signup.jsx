@@ -22,6 +22,7 @@ export default function Signup() {
   const [bonusRule, setBonusRule] = useState("");
   useEffect(() => { api.get("/settings/public").then(({ data }) => { setSignupBonus(data.signup_bonus); setBonusRule(data.reward_rules?.signup_rule_en || ""); }).catch(() => {}); }, []);
   const [form, setForm] = useState({ name: "", email: "", mobile: "", password: "", address: "" });
+  const [pin, setPin] = useState({ pin: "", confirm: "" });
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const { loginWithToken } = useAuth();
@@ -34,9 +35,12 @@ export default function Signup() {
   const requestOtp = async (e) => {
     e.preventDefault();
     if (!agreed) { toast.error("कृपया Partner Declaration & Terms का checkbox tick करें"); return; }
+    if (pin.pin && !/^\d{4,6}$/.test(pin.pin)) { toast.error("Transaction PIN 4–6 अंकों का होना चाहिए"); return; }
+    if (pin.pin && pin.pin !== pin.confirm) { toast.error("Transaction PIN और Confirm PIN एक जैसे नहीं हैं"); return; }
+    if (pin.pin && pin.pin === form.password) { toast.error("Transaction PIN login password से अलग रखें"); return; }
     setLoading(true);
     try {
-      await api.post("/auth/register", { ...form, referred_by: referredBy, accepted_terms: true, terms_version: PARTNER_TERMS_VERSION, device_fp: getDeviceFingerprint(), device_id: getDeviceId() });
+      await api.post("/auth/register", { ...form, transaction_pin: pin.pin, referred_by: referredBy, accepted_terms: true, terms_version: PARTNER_TERMS_VERSION, device_fp: getDeviceFingerprint(), device_id: getDeviceId() });
       toast.success("OTP sent to your email");
       setStep(2);
     } catch (err) {
@@ -81,6 +85,15 @@ export default function Signup() {
           <div><Label>Email</Label><Input data-testid="signup-email" type="email" required value={form.email} onChange={set("email")} className="mt-1.5" placeholder="you@example.com" /></div>
           <div><Label>Mobile</Label><Input data-testid="signup-mobile" required value={form.mobile} onChange={set("mobile")} className="mt-1.5" placeholder="10-digit mobile" /></div>
           <div><Label>Password</Label><PasswordInput data-testid="signup-password" required value={form.password} onChange={set("password")} className="mt-1.5" placeholder="Create a password" /></div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3" data-testid="signup-txn-pin-box">
+            <div className="flex items-center justify-between gap-2"><Label className="text-amber-900">Transaction PIN <span className="font-normal text-amber-700">(optional · for withdrawals)</span></Label><span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-amber-700">4–6 digits</span></div>
+            <p className="mt-1 text-[11px] text-amber-800">Set it now so your first withdrawal is instant. You can also set or reset it later in Profile → Security.</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <PasswordInput data-testid="signup-txn-pin" inputMode="numeric" maxLength={6} value={pin.pin} onChange={(e) => setPin({ ...pin, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} className="font-mono tracking-widest" placeholder="PIN" />
+              <PasswordInput data-testid="signup-txn-pin-confirm" inputMode="numeric" maxLength={6} value={pin.confirm} onChange={(e) => setPin({ ...pin, confirm: e.target.value.replace(/\D/g, "").slice(0, 6) })} className="font-mono tracking-widest" placeholder="Confirm PIN" />
+            </div>
+            {pin.pin && pin.confirm && pin.pin !== pin.confirm && <p className="mt-1 text-[11px] font-semibold text-rose-600" data-testid="signup-txn-pin-mismatch">PINs do not match</p>}
+          </div>
           <TermsConsent checked={agreed} onChange={setAgreed} />
           <button type="submit" data-testid="signup-submit" disabled={loading || !agreed} className="rt-gradient-btn flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold disabled:opacity-60">
             {loading && <Loader2 className="h-4 w-4 animate-spin" />} Send OTP

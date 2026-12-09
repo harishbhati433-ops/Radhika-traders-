@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { Bell, Megaphone, ShieldCheck, Info, CheckCheck, Wallet, Banknote, UserCog, CalendarCheck, FileText, CircleDashed } from "lucide-react";
 import { PushToggle } from "./PushToggle";
-import { onPushMessage, warmAudio, syncSound, ensurePush } from "../lib/push";
+import { onPushMessage, warmAudio, syncSound, ensurePush, playSound } from "../lib/push";
+import { toast } from "sonner";
 
 const ICON = { campaign_live: Megaphone, campaign_status: Megaphone, kyc: ShieldCheck, broadcast: Info, wallet: Wallet, withdrawal: Banknote, account: UserCog, security: ShieldCheck, leave: CalendarCheck, attendance: CalendarCheck, lead: FileText, bonus: Wallet, salary: Banknote };
 
@@ -13,8 +14,22 @@ export function NotificationBell() {
   const ref = useRef(null);
   const nav = useNavigate();
 
-  const load = () => api.get("/notifications").then(({ data }) => setData(data)).catch(() => {});
-  useEffect(() => { load(); const t = setInterval(() => document.visibilityState === "visible" && load(), 60000); return () => clearInterval(t); }, []);
+  const seen = useRef(null);
+  const load = () => api.get("/notifications", { noCache: true }).then(({ data }) => {
+    setData(data);
+    const ids = new Set((data.items || []).map((n) => n.id));
+    if (seen.current) {
+      const fresh = (data.items || []).filter((n) => !n.read && !seen.current.has(n.id)).slice(0, 3);
+      if (fresh.length) {
+        playSound();
+        fresh.forEach((n) => toast(n.title, { description: n.body, duration: 12000, id: `notif-${n.id}`,
+          icon: n.type === "withdrawal" ? "₹" : undefined,
+          action: n.link ? { label: "Open", onClick: () => { api.post("/notifications/read", [n.id]).catch(() => {}); nav(n.link); } } : undefined }));
+      }
+    }
+    seen.current = ids;
+  }).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(() => document.visibilityState === "visible" && load(), 20000); const f = () => load(); window.addEventListener("focus", f); return () => { clearInterval(t); window.removeEventListener("focus", f); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { warmAudio(); syncSound(); ensurePush().then((ok) => ok && window.dispatchEvent(new Event("rt-push-changed"))); return onPushMessage(() => load()); }, []);
   useEffect(() => {
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -34,7 +49,7 @@ export function NotificationBell() {
       <button onClick={() => setOpen(!open)} data-testid="notif-bell" aria-label="Notifications"
         className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-700 hover:bg-slate-50">
         <Bell className="h-5 w-5" />
-        {data.unread > 0 && <span data-testid="notif-unread" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{data.unread > 99 ? "99+" : data.unread}</span>}
+        {data.unread > 0 && <span data-testid="notif-unread" className="rt-badge-pulse absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{data.unread > 99 ? "99+" : data.unread}</span>}
       </button>
       {open && (
         <div data-testid="notif-panel" className="absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
