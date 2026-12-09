@@ -589,7 +589,7 @@ async def register(body: RegisterIn, request: Request):
         doc["txn_failed"] = 0
         doc["txn_set_at_signup"] = True
     if existing:
-        await db.users.update_one({"email": email}, {"$set": doc})
+        await db.users.update_one({"email": email}, {"$set": doc, **({} if txn_pin else {"$unset": {"txn_password_hash": "", "txn_failed": "", "txn_set_at_signup": ""}})})
     else:
         await db.users.insert_one(doc)
     code = generate_otp()
@@ -2364,17 +2364,20 @@ async def request_withdrawal(body: WithdrawIn, request: Request, background: Bac
 async def _notify_admin_withdrawal(w: dict, customer_id: str, origin: str):
     when = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %B %Y, %I:%M %p IST")
     link = staff_gates.link(origin, "admin", f"/admin/withdrawals?highlight={w['id']}")
-    admins = await db.users.find({"role": "admin", "account_status": {"$ne": "deleted"}}, {"email": 1, "_id": 1}).to_list(10)
-    emails = {a["email"] for a in admins if a.get("email")} | {os.environ.get("ADMIN_EMAIL", "").lower(), contact_settings.CONTACT["owner_email"]} - {""}
-    for email in emails:
-        await send_admin_withdrawal_alert(email, w, customer_id, when, link)
-    # employees who can see/handle withdrawals get the same in-app + push alert
-    staff = await db.users.find({"role": "employee", "account_status": "active", "permissions.withdrawals": {"$in": ["view", "edit"]}}, {"_id": 1}).to_list(200)
+    admins = await db.users.find({"role": "admin", "account_status": {"$ne": "deleted"}}, {"email": 1, "_id": 1}).to_list(50)
+    # in-app + push alert first (never blocked by email failures): admins + employees who can see/handle withdrawals
+    staff = await db.users.find({"role": "employee", "account_status": {"$nin": ["deleted", "disabled", "inactive", "deactivated"]}, "permissions.withdrawals": {"$in": ["view", "edit"]}}, {"_id": 1}).to_list(200)
     recipients = [str(a["_id"]) for a in admins] + [str(e["_id"]) for e in staff]
     if recipients:
         await push_service.notify_many([{"user_id": uid, "title": f"New withdrawal request ₹{w['amount']:g}",
                                              "body": f"{w.get('user_name')} ({customer_id}) · {w.get('method')} · Pending", "link": f"/admin/withdrawals?highlight={w['id']}",
                                              "type": "withdrawal", "read": False, "created_at": now_iso()} for uid in recipients])
+    emails = {a["email"] for a in admins if a.get("email")} | {os.environ.get("ADMIN_EMAIL", "").lower(), contact_settings.CONTACT["owner_email"]} - {""}
+    for email in emails:
+        try:
+            await send_admin_withdrawal_alert(email, w, customer_id, when, link)
+        except Exception as e:
+            logger.warning("withdrawal alert email to %s failed: %s", email, e)
 
 
 @api.get("/withdrawals")
