@@ -37,7 +37,11 @@ export function PayoutDetails({ w, privacy = false }) {
       {p.bank_name && (
         <div className="mt-1 flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900" data-testid={`wd-bank-${w.id}`}>
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          <div><b>{p.bank_name}</b>{p.branch && !privacy && <span> · {p.branch}</span>}<div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Verified from IFSC</div></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5"><b data-testid={`wd-bank-name-${w.id}`}>{p.bank_name}</b><button type="button" onClick={() => { navigator.clipboard.writeText(p.bank_name); toast.success("Bank name copied"); }} className="rounded-md bg-white/70 p-1 text-emerald-700 hover:bg-emerald-600 hover:text-white" aria-label="Copy bank name" data-testid={`wd-copy-bank-${w.id}`}><Copy className="h-3 w-3" /></button></div>
+            {p.branch && !privacy && <div className="flex items-center gap-1.5"><span data-testid={`wd-branch-${w.id}`}>{p.branch}</span><button type="button" onClick={() => { navigator.clipboard.writeText(p.branch); toast.success("Branch copied"); }} className="rounded-md bg-white/70 p-1 text-emerald-700 hover:bg-emerald-600 hover:text-white" aria-label="Copy branch" data-testid={`wd-copy-branch-${w.id}`}><Copy className="h-3 w-3" /></button></div>}
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Verified from IFSC</div>
+          </div>
         </div>
       )}
       {!isUpi && p.upi && <Row label="Alt UPI" value={p.upi} shown={m(p.upi, maskUpi)} />}

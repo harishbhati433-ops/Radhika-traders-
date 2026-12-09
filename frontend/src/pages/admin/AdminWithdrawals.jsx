@@ -94,11 +94,11 @@ export default function AdminWithdrawals() {
 
       <div className="space-y-3">
         {list.length === 0 ? <p className="py-12 text-center text-slate-500" data-testid="wd-empty">{f.from || f.to || f.q ? "No requests match this filter." : "No requests."}</p> : list.map((w) => (
-          <div key={w.id} data-testid={`wd-row-${w.id}`} className={`flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-white p-5 ${highlight === w.id ? "border-amber-400 ring-2 ring-amber-300 shadow-lg" : "border-slate-200"}`}>
+          <div key={w.id} data-testid={`wd-row-${w.id}`} className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:p-5 ${highlight === w.id ? "border-amber-400 ring-2 ring-amber-300 shadow-lg" : "border-slate-200"}`}>
             <div className="min-w-0 flex-1">
               {highlight === w.id && <div className="mb-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800" data-testid="wd-highlighted">From email alert</div>}
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-lg font-bold text-slate-900 flex items-center"><IndianRupee className="h-4 w-4" />{w.amount}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center font-mono text-2xl font-extrabold text-slate-900 sm:text-lg" data-testid={`wd-amount-${w.id}`}><IndianRupee className="h-5 w-5 sm:h-4 sm:w-4" />{Number(w.amount).toLocaleString("en-IN")}</span>
                 <span className={`rounded-full border px-2 py-0.5 text-xs font-bold capitalize ${STATUS[w.status]}`}>{w.status}</span>
               </div>
               <div className="text-sm font-semibold text-slate-700">{privacy ? maskName(w.user_name) : w.user_name} <span className="font-normal text-slate-400">· {privacy ? maskEmail(w.user_email) : w.user_email}</span></div>
@@ -112,7 +112,7 @@ export default function AdminWithdrawals() {
               )}
               <PayoutDetails w={w} privacy={privacy} />
             </div>
-            {can.edit && <div className="flex flex-wrap gap-2">
+            {can.edit && <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 sm:shrink-0 sm:border-0 sm:pt-0" data-testid={`wd-actions-${w.id}`}>
               {w.status === "pending" && <button onClick={() => update(w, "approved")} data-testid={`wd-approve-${w.id}`} className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white"><Check className="h-3.5 w-3.5" /> Approve</button>}
               {(w.status === "pending" || w.status === "approved") && <button onClick={() => setPaying(w)} data-testid={`wd-paid-${w.id}`} className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white"><Check className="h-3.5 w-3.5" /> Mark Paid</button>}
               {w.status !== "paid" && w.status !== "rejected" && <button onClick={() => update(w, "rejected")} data-testid={`wd-reject-${w.id}`} className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-3 py-1.5 text-xs font-bold text-white"><X className="h-3.5 w-3.5" /> Reject</button>}
