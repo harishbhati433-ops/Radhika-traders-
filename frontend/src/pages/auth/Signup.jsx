@@ -19,7 +19,8 @@ export default function Signup() {
   const referredBy = (params.get("ref") || localStorage.getItem("rt_ref") || "").toUpperCase();
   if (params.get("ref")) localStorage.setItem("rt_ref", params.get("ref").toUpperCase());
   const [signupBonus, setSignupBonus] = useState(0);
-  useEffect(() => { api.get("/settings/public").then(({ data }) => setSignupBonus(data.signup_bonus)).catch(() => {}); }, []);
+  const [bonusRule, setBonusRule] = useState("");
+  useEffect(() => { api.get("/settings/public").then(({ data }) => { setSignupBonus(data.signup_bonus); setBonusRule(data.reward_rules?.signup_rule_en || ""); }).catch(() => {}); }, []);
   const [form, setForm] = useState({ name: "", email: "", mobile: "", password: "", address: "" });
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -72,7 +73,7 @@ export default function Signup() {
               <div className="rounded-lg bg-violet-500 p-2 text-white"><Gift className="h-4 w-4" /></div>
               <div className="text-sm">
                 <div className="font-bold text-violet-900">You get ₹{signupBonus} signup bonus! 🎁</div>
-                <div className="text-xs text-violet-700">Credited to your main wallet (withdrawable) as soon as your first lead is approved.</div>
+                <div className="text-xs text-violet-700" data-testid="signup-bonus-rule">{bonusRule || "Kept in your Bonus Wallet and released to your Main Wallet via Scratch Cards on approved leads."}</div>
               </div>
             </div>
           )}

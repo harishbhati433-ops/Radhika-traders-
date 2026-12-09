@@ -725,7 +725,9 @@ async def pay_referral_bonus(new_user: dict):
 async def public_settings():
     s = await get_settings()
     is_open, reason = withdrawals_open(s)
-    return {**s, "signup_bonus": s["signup_bonus"] if s["signup_bonus_enabled"] else 0, "withdrawals_open": is_open, "withdrawals_closed_reason": reason, "refer_poster_url": s.get("refer_poster_url", "")}
+    raw = await db.settings.find_one({"key": "app"}) or {}
+    bonus = s["signup_bonus"] if s["signup_bonus_enabled"] else 0
+    return {**s, "signup_bonus": bonus, "withdrawals_open": is_open, "withdrawals_closed_reason": reason, "refer_poster_url": s.get("refer_poster_url", ""), "reward_rules": rewards.reward_rules(raw, bonus)}
 
 
 @api.put("/admin/settings")

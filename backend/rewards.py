@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from pymongo.errors import DuplicateKeyError
 
@@ -23,6 +23,36 @@ def reward_settings(s: dict) -> dict:
             "extra_bonus_percent": float(s.get("extra_bonus_percent", 5)), "scratch_enabled": bool(s.get("scratch_enabled", True)),
             "scratch_mode": s.get("scratch_mode") or "percent", "scratch_percent": float(s.get("scratch_percent", 5)), "scratch_amount": float(s.get("scratch_amount", 20)),
             "scratch_min": float(s.get("scratch_min", 10)), "scratch_max": float(s.get("scratch_max", 50))}
+
+
+def _g(n: float) -> str:
+    return f"{n:g}"
+
+
+def reward_rules(s: dict, signup_bonus: float = 0) -> dict:
+    """Human-readable terms generated from the live settings — shown on signup, wallet, scratch cards, emails, assistant."""
+    r = reward_settings(s)
+    if r["scratch_mode"] == "percent":
+        per_card_en, per_card_hi = f"{_g(r['scratch_percent'])}% of that campaign's payout", f"us campaign ke payout ka {_g(r['scratch_percent'])}%"
+    elif r["scratch_mode"] == "range":
+        per_card_en, per_card_hi = f"₹{_g(r['scratch_min'])}–₹{_g(r['scratch_max'])}", f"₹{_g(r['scratch_min'])} se ₹{_g(r['scratch_max'])}"
+    else:
+        per_card_en, per_card_hi = f"₹{_g(r['scratch_amount'])}", f"₹{_g(r['scratch_amount'])}"
+    bonus = f"₹{_g(signup_bonus)} " if signup_bonus else ""
+    if r["scratch_enabled"]:
+        signup_en = f"Your {bonus}Signup Bonus is kept locked in the Bonus Wallet. On every approved lead you get a Scratch Card worth {per_card_en}, which moves that amount from Locked to your Main Wallet (withdrawable) — until the full bonus is unlocked."
+        signup_hi = f"Aapka {bonus}Signup Bonus Bonus Wallet me locked rehta hai. Har approved lead par aapko ek Scratch Card milta hai ({per_card_hi}) — utni rakam Locked se Main Wallet (withdrawable) me aa jaati hai, jab tak poora bonus unlock na ho jaye."
+    else:
+        signup_en = f"Your {bonus}Signup Bonus is kept locked in the Bonus Wallet and is released to your Main Wallet by Radhika Traders as per the current offer terms."
+        signup_hi = f"Aapka {bonus}Signup Bonus Bonus Wallet me locked rehta hai aur Radhika Traders offer ki shartein poori hone par Main Wallet me release karta hai."
+    if r["extra_bonus_enabled"]:
+        extra_amt_en = f"{_g(r['extra_bonus_percent'])}% of the campaign payout" if r["extra_bonus_mode"] == "percent" else f"₹{_g(r['extra_bonus_amount'])}"
+        extra_amt_hi = f"campaign payout ka {_g(r['extra_bonus_percent'])}%" if r["extra_bonus_mode"] == "percent" else f"₹{_g(r['extra_bonus_amount'])}"
+        extra_en = f"Festival Extra Bonus is ON: every approved lead also gives a separate Extra Bonus Scratch Card worth {extra_amt_en} — paid by Radhika Traders, on top of your payout."
+        extra_hi = f"Festival Extra Bonus ON hai: har approved lead par ek alag Extra Bonus Scratch Card ({extra_amt_hi}) bhi milta hai — Radhika Traders ki taraf se, payout ke upar."
+    else:
+        extra_en = extra_hi = ""
+    return {**r, "signup_rule_en": signup_en, "signup_rule_hi": signup_hi, "extra_rule_en": extra_en, "extra_rule_hi": extra_hi, "per_card_en": per_card_en, "per_card_hi": per_card_hi}
 
 
 class RewardSettingsIn(BaseModel):
@@ -162,9 +192,11 @@ def build(db, get_settings, compute_wallet, push_service, log_activity, require_
         return {"id": str(c["_id"]), **{k: v for k, v in c.items() if k not in ("_id", "user_id")}}
 
     @api.get("/scratch-cards")
-    async def my_cards(user: dict = Depends(get_current_user)):
+    async def my_cards(response: Response, user: dict = Depends(get_current_user)):
+        response.headers["Cache-Control"] = "no-store"
         cards = await db.scratch_cards.find({"user_id": user["id"], "status": {"$in": ["issued", "scratched"]}}).sort("created_at", -1).to_list(200)
-        return {"cards": [_card_out(c) for c in cards], "bonus": await locked_summary(user["id"])}
+        s = await db.settings.find_one({"key": "app"}) or {}
+        return {"cards": [_card_out(c) for c in cards], "bonus": await locked_summary(user["id"]), "rules": reward_rules(s, float(s.get("signup_bonus", 50)) if s.get("signup_bonus_enabled", True) else 0)}
 
     @api.post("/scratch-cards/{cid}/scratch")
     async def scratch(cid: str, user: dict = Depends(get_current_user)):

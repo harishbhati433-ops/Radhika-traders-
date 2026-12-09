@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import api, { formatApiErrorDetail } from "../lib/api";
 import { toast } from "sonner";
-import { Gift, Sparkles, Lock, ChevronDown } from "lucide-react";
+import { Gift, Sparkles, Lock, ChevronDown, PartyPopper } from "lucide-react";
 
 function ScratchCard({ card, onDone }) {
   const ref = useRef(null);
@@ -46,13 +46,13 @@ function ScratchCard({ card, onDone }) {
 
   const extra = card.kind === "extra";
   return (
-    <div data-testid={`scratch-card-${card.id}`} className={`relative w-44 shrink-0 overflow-hidden rounded-2xl border p-3 ${revealed ? "border-emerald-300 bg-emerald-50" : extra ? "border-pink-300 bg-pink-50/40" : "border-amber-300 bg-white"}`}>
-      <div className="mb-2 flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500"><span className="truncate">Lead {card.lead_ref}</span>{extra && <span className="rounded-full bg-pink-600 px-1.5 py-0.5 text-[9px] text-white" data-testid={`scratch-kind-extra-${card.id}`}>EXTRA</span>}</div>
-      <div className="relative h-24 select-none overflow-hidden rounded-xl bg-slate-900">
+    <div data-testid={`scratch-card-${card.id}`} className={`relative w-44 shrink-0 overflow-hidden rounded-2xl border p-3 ${revealed ? "border-emerald-300 bg-emerald-50" : extra ? "border-pink-300 bg-gradient-to-br from-pink-50 via-orange-50 to-amber-50" : "border-violet-300 bg-violet-50/40"}`}>
+      <div className="mb-2 flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500"><span className="truncate">Lead {card.lead_ref}</span>{extra ? <span className="rounded-full bg-pink-600 px-1.5 py-0.5 text-[9px] text-white" data-testid={`scratch-kind-extra-${card.id}`}>🎉 Festival</span> : <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[9px] text-white" data-testid={`scratch-kind-bonus-${card.id}`}>Signup Bonus</span>}</div>
+      <div className={`relative h-24 select-none overflow-hidden rounded-xl ${extra ? "bg-gradient-to-br from-rose-600 via-orange-500 to-amber-500" : "bg-slate-900"}`}>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
-          <Sparkles className={`h-4 w-4 ${extra ? "text-pink-300" : "text-amber-300"} ${revealed ? "animate-bounce" : ""}`} />
+          <Sparkles className={`h-4 w-4 ${extra ? "text-yellow-200" : "text-amber-300"} ${revealed ? "animate-bounce" : ""}`} />
           <div className="font-mono text-2xl font-extrabold" data-testid={`scratch-amount-${card.id}`}>₹{amount}</div>
-          <div className="text-[10px] text-slate-300">{revealed ? "Moved to Main Wallet" : extra ? "Extra bonus 🎉" : "Bonus unlock"}</div>
+          <div className={`text-[10px] ${extra ? "text-yellow-100" : "text-slate-300"}`}>{revealed ? "Moved to Main Wallet" : extra ? "Festival Extra Bonus 🎉" : `Unlocks ${card.pct ? card.pct + "% of payout" : "Signup Bonus"}`}</div>
         </div>
         {!revealed && (
           <canvas ref={ref} width={176} height={96} data-testid={`scratch-canvas-${card.id}`} className="absolute inset-0 h-full w-full cursor-pointer touch-none"
@@ -76,16 +76,23 @@ export function ScratchCards({ onScratched, collapsible = false }) {
   if (!issued.length && !done.length) return null;
   const toggle = () => { const v = !open; setOpen(v); localStorage.setItem("rt_collapse_cust-scratch", v ? "1" : "0"); };
   const showBody = !collapsible || open || issued.length > 0;
+  const rules = data.rules || {};
+  const festivalOn = !!rules.extra_bonus_enabled;
   return (
     <div className="mt-6 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5" data-testid="scratch-cards-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2"><div className="rounded-xl bg-amber-400 p-2 text-slate-900"><Gift className="h-5 w-5" /></div>
-          <div><div className="font-display font-bold text-slate-900">Scratch Cards{issued.length > 0 && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white" data-testid="scratch-new-count">{issued.length} new</span>}</div><div className="text-xs text-slate-600">Har approved lead par ek card — scratch karo aur Signup Bonus Main Wallet me unlock karo.</div></div></div>
+          <div><div className="font-display font-bold text-slate-900">Scratch Cards{issued.length > 0 && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white" data-testid="scratch-new-count">{issued.length} new</span>}</div><div className="text-xs text-slate-600" data-testid="scratch-rule-text">{rules.signup_rule_hi || "Har approved lead par ek card — scratch karo aur Signup Bonus Main Wallet me unlock karo."}</div></div></div>
         <div className="flex items-center gap-2">
           <div className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800" data-testid="scratch-bonus-remaining"><Lock className="h-3 w-3" /> Locked left: ₹{data.bonus.remaining} / ₹{data.bonus.total}</div>
           {collapsible && issued.length === 0 && <button type="button" onClick={toggle} data-testid="scratch-toggle" className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">{open ? "Hide" : "Show"} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} /></button>}
         </div>
       </div>
+      {festivalOn && (
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-3 py-2 text-xs font-semibold text-white shadow-sm" data-testid="scratch-festival-banner">
+          <PartyPopper className="mt-0.5 h-4 w-4 shrink-0 text-yellow-200" /> <span>{rules.extra_rule_hi}</span>
+        </div>
+      )}
       {showBody && <>
         {issued.length > 0 && <div className="mt-4 flex gap-3 overflow-x-auto pb-2 rt-scroll">{issued.map((c) => <ScratchCard key={c.id} card={c} onDone={(r) => { load(); onScratched?.(r); }} />)}</div>}
         {issued.length === 0 && <div className="mt-3 text-xs text-slate-500" data-testid="scratch-none-pending">Abhi koi naya card nahi — agli approved lead par milega.</div>}

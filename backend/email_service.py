@@ -585,7 +585,7 @@ def welcome_letter_paragraphs(name: str, referral_code: str, signup_bonus: float
         f"Your Partner ID / Referral Code is <b>{escape(referral_code or '')}</b>. Use it to invite others and grow your own network.",
     ]
     if signup_bonus and signup_bonus > 0:
-        paras.append(f"As a welcome gift, Rs.{signup_bonus:g} has been added to your Bonus Wallet. It moves to your main wallet as soon as your first lead is approved.")
+        paras.append(f"As a welcome gift, Rs.{signup_bonus:g} has been added to your Bonus Wallet (locked). It is released to your main wallet step by step: on every approved lead you get a Scratch Card worth a part of that campaign's payout, until the full bonus is unlocked. Current terms are always shown in your dashboard.")
     paras += [
         "Here is how to get started: 1) Complete your KYC in Profile so your payouts are never delayed. 2) Open Campaigns and copy your referral link. "
         "3) Share it on WhatsApp, Telegram or social media. 4) Track your leads and earnings live on your dashboard.",

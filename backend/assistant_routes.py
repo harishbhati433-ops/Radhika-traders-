@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from bson import ObjectId
 
 import contact_settings
+from rewards import reward_rules
 
 logger = logging.getLogger("assistant")
 MODEL = ("openai", "gpt-5.4-mini")
@@ -178,7 +179,7 @@ def build_router(db, get_current_user, compute_wallet, push_service=None, log_ac
         mask = lambda n: (n[:1] + "***") if n else "customer"  # other people's names are never shown in full
         lines = [
             f"Name: {full.get('name', '')} · Partner since {_d(full.get('created_at'))} · Account status: {full.get('account_status', 'active')} · Referral code: {full.get('referral_code', '')}",
-            f"WALLET: Available balance ₹{w['balance']:g} · Total earnings ₹{w['total_earnings']:g} · Total withdrawn ₹{w['total_withdrawn']:g} · Pending withdrawal ₹{w['pending_withdrawal']:g}" + (f" · Locked signup bonus ₹{w['bonus_locked']:g} (unlocks after first approved lead)" if w.get("bonus_locked") else "") + f" · Earned this month ₹{(month[0]['s'] if month else 0):g}",
+            f"WALLET: Available balance ₹{w['balance']:g} · Total earnings ₹{w['total_earnings']:g} · Total withdrawn ₹{w['total_withdrawn']:g} · Pending withdrawal ₹{w['pending_withdrawal']:g}" + (f" · Locked signup bonus ₹{w['bonus_locked']:g} (released via Scratch Cards on each approved lead — see SIGNUP BONUS RULE)" if w.get("bonus_locked") else "") + f" · Earned this month ₹{(month[0]['s'] if month else 0):g}",
             f"KYC: status = {kyc.get('status', 'not submitted')}" + (f" · reason: {kyc['admin_note']}" if kyc.get("status") == "rejected" and kyc.get("admin_note") else "") + (f" · submitted {_d(kyc['submitted_at'])}" if kyc.get("submitted_at") else ""),
             "WITHDRAWALS (latest first): " + ("; ".join(f"₹{x['amount']:g} via {x.get('method', '')} on {_d(x['created_at'])} → {x['status'].upper()}" + (f" (UTR {x['utr']})" if x.get("utr") else "") + (f" (note: {x['admin_note']})" if x.get("admin_note") and x["status"] == "rejected" else "") for x in wds) or "none yet"),
             f"LEADS: total {sum(lead_counts.values())} → " + ", ".join(f"{k}: {v}" for k, v in lead_counts.items()) + ". Latest: " + ("; ".join(f"{l.get('campaign_name', '')} for {mask(l.get('customer_name', ''))} on {_d(l['created_at'])} → {l.get('status', '')}" + (f" / account {l['account_status']}" if l.get("account_status") and l["account_status"] != l.get("status") else "") for l in leads) or "none yet"),
@@ -197,13 +198,15 @@ def build_router(db, get_current_user, compute_wallet, push_service=None, log_ac
                          + (f" Payment terms: {x['payment_terms'][:120]}" if x.get("payment_terms") else "") for x in camps) or "- No campaign is live right now; new offers are announced in the app."
         days = {0: "Mon", 1: "Tue", 2: "Wed", 3: "Thu", 4: "Fri", 5: "Sat", 6: "Sun"}
         wd = [days.get(int(d), str(d)) for d in s.get("withdrawal_days", [])]
+        rules = reward_rules(s, float(s.get("signup_bonus", 0) or 0) if s.get("signup_bonus_enabled", True) else 0)
         wdates = [str(d) for d in s.get("withdrawal_dates", [])]
         wd_rule = (f"Withdrawal requests are accepted on: {', '.join(wd) if wd else ''}{' and on dates ' + ', '.join(wdates) if wdates else ''}." if (wd or wdates) else "Withdrawal requests can be placed on any day.")
         if not s.get("withdrawals_enabled", True):
             wd_rule += f" NOTE: withdrawals are currently paused — {s.get('withdrawals_paused_message') or 'please check back soon'}."
         live_numbers = (f"Minimum withdrawal: ₹{float(s.get('min_withdrawal', 100)):g}. {wd_rule} "
                         f"Signup bonus for new partners: {'₹' + format(float(s.get('signup_bonus', 0)), 'g') if s.get('signup_bonus_enabled', True) and float(s.get('signup_bonus', 0) or 0) > 0 else 'not active right now'}. "
-                        f"Refer & Earn bonus per partner referral: ₹{float(s.get('referral_bonus', 0)):g} (limits: {int(s.get('referral_daily_limit', 2))} per day, {int(s.get('referral_monthly_limit', 10))} per month).")
+                        f"Refer & Earn bonus per partner referral: ₹{float(s.get('referral_bonus', 0)):g} (limits: {int(s.get('referral_daily_limit', 2))} per day, {int(s.get('referral_monthly_limit', 10))} per month). "
+                        f"SIGNUP BONUS RULE (authoritative, changes with admin settings): {rules['signup_rule_en']} {rules['extra_rule_en'] or 'Festival Extra Bonus is currently OFF — do not mention extra bonus unless asked; if asked say it is not active right now.'}")
         wa = c.get("whatsapp_number") or c["support_mobile"]
         support = (f"Support WhatsApp: +91 {wa} · Support Call: +91 {c['support_mobile']} · Email: {c['support_email']} · Website: www.radhikatraders.net"
                    + (f" · Instagram: {c['instagram_url']}" if c.get("instagram_url") else "") + (f" · YouTube: {c['youtube_url']}" if c.get("youtube_url") else ""))
