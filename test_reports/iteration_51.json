@@ -1,0 +1,23 @@
+{
+  "summary": "Retest of the live updates without reload, after the noCache fix. All 3 flows PASS. (1) Customer LeadDetail /app/my-leads/{id} on a 390x844 mobile viewport, Lump Sum lead, with a PATCH from a separate admin API session: the subtitle went 'Account opening pending' -> 'Investment pending' in 5.6s after account_opened, and -> 'Investment done · payout credited' in 1.5s after trade_done + approved. The network capture shows /api/my-leads/{id} requested every 8.0s (gaps [8.0, 8.0, 8.0]), so the poll no longer comes from the cache. trade_pending caused no visible change in the subtitle or the first 400 characters of the timeline text; the Lump Sum subtitle is already 'Investment pending' at account_opened, so this looks expected but is not proven. No error banner. (2) Admin Leads modal, First Trade lead: admin-lead-journey changed 6.1s after the account_opened PATCH. The lead-view-account badge went Not Started -> Account Open in 18.2s and -> Trade Pending in 19.7s, inside the 25s target, and the row badge updated too. The journey subtitle 'Trade pending' already shows at account_opened for First Trade, so the journey did not change on trade_pending. (3) Customer MyLeads list, Account Opening lead: my-lead-account-{id} went Not Started -> In Progress in 13.1s and -> Account Open in 14.6s, inside the 20s target.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/lead_live_seed.py", "/app/backend/tests/test_lead_status_live.py"],
+  "action_items": [
+    "Optional: the admin modal badge (lead-view-account) takes 18-20s because it only refreshes with the 20s list poll, while the journey refreshes on its 8s poll. To keep them in step, also update the badge from the journey response (summary.account_status), or poll the lead itself while the modal is open.",
+    "Still open from iteration_50: in AdminLeads.jsx L62 the setInterval useEffect has no dependency array, so the timer is rebuilt on every render. In LeadDetail, one failed poll calls setErr and the error is never cleared. The push notification label in server.py admin_update_lead does not use the campaign type."
+  ],
+  "critical_code_review_comments": [
+    "All polling GETs now pass { noCache: true }, and lib/api.js L31 honours c.noCache. The fix is correct. The 60s cache still applies to every other GET, so any future live-polled endpoint must remember to pass noCache."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped as requested)", "frontend": "100% (3/3 live-update flows)"},
+  "seed_data_creation": "Ran lead_live_seed.py create: a TEST_Del customer (app lock turned off), 3 archived TEST_Live campaigns and 3 TEST_Lead leads. All were deleted with lead_live_seed.py delete, by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Live test recipe: python tests/lead_live_seed.py create, then set app_lock.enabled=false on the customer, inject localStorage tokens (rt_token_customer, or rt_token_admin + rt_gate_admin=1) and sessionStorage rt_unlocked_<id>, PATCH via urllib inside the Playwright script, and poll the DOM. Admin needs a Chrome UA and a visit to the gate slug first (db.staff_gates). Dismiss the 'Later' notification dialog BEFORE clicking View Details; a force click while it is open does not open the modal."
+}
