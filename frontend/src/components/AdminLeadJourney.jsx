@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 
 export function AdminLeadJourney({ leadId, refreshKey }) {
   const [d, setD] = useState(null);
-  useLivePoll(() => api.get(`/admin/leads/${leadId}/journey`).then(({ data }) => setD(data)).catch(() => setD(false)), [leadId, refreshKey], 8000);
+  useLivePoll(() => api.get(`/admin/leads/${leadId}/journey`, { noCache: true }).then(({ data }) => setD(data)).catch(() => setD(false)), [leadId, refreshKey], 8000);
   if (d === false) return null;
   if (!d) return <div className="mt-4 flex items-center gap-2 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading journey…</div>;
   const p = d.partner || {};

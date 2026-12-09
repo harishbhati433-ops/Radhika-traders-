@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the Lead Journey changes: oldest-first order, the live step animation, the new account statuses, and live updates. Backend: 7/7 tests pass in the new test_lead_status_live.py (archived TEST_ Lump Sum, First Trade and Account Opening campaigns, a TEST_ customer and TEST_ leads). Results: steps run oldest to newest; exactly one 'current' step; in_progress, account_exists and trade_pending return 200 and an unknown value returns 400; the 'Application in progress' step shows as done; the account step says 'Account already open'; the subtitle reads 'Investment pending' for Lump Sum and 'Trade pending' for First Trade; trade_done + approved gives 'success'; /admin/leads/summary has the in_progress and trade_pending keys; /my-leads returns campaign_type and account_label. Six old assertions in test_lead_timeline.py expected newest-first. I updated them and it now passes 12/12. Frontend: the customer page on mobile shows top-to-bottom steps, the pulsing live step, the Live badge and the flowing-dots connector. The admin modal buttons depend on campaign type, the current one is disabled, and clicks update the badge and journey at once. MyLeads shows 'Investment Pending' and the new filter options. CRITICAL: the KEY LIVE-UPDATE TEST FAILED. Changes made from another session take 58-74 seconds to show, not about 10. The cause is the 60s GET cache in lib/api.js, which the polling calls do not skip.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PATCH /api/admin/leads/{id} (server.py ~L1669)", "issue": "The push notification label calls lead_timeline.account_label(body.account_status) without the campaign type. A Lump Sum lead set to trade_pending sent 'Lead LD-CEA18EEE Trade Pending', but it should say 'Investment Pending'. Fix: load the campaign_type and pass it in."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Live updates without refresh (customer LeadDetail, MyLeads, AdminLeadJourney, AdminLeads list)", "issue": "Polling runs, but api.get keeps GET responses in a 60s in-memory cache (GET_TTL_MS=60000 in /app/frontend/src/lib/api.js). An 8s, 15s or 20s poll gets the cached copy and sends no network request. In 18s on LeadDetail only the first /api/my-leads/{id} request went out. Measured delays after a backend PATCH from another session: admin modal journey 58.3s, customer MyLeads badge 74.3s, customer LeadDetail no change within 12s on each of 2 tries. Same-tab admin clicks work because any write clears the cache.", "affected_selectors": ["[data-testid=lead-timeline]", "[data-testid=lead-summary-subtitle]", "[data-testid=admin-lead-journey]", "[data-testid^=my-lead-account-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Admin Leads filters", "issues": ["The date filters (lead-filter-from/to) use the browser's default mm/dd/yyyy date picker, not the shadcn calendar."]},
+      {"screen": "Customer MyLeads status filter", "issues": ["Options use accountLabel(k) without a campaign type, so the filter always says 'Trade Pending' and 'Trade Done', even when all leads are investment campaigns. Consider 'Trade/Investment Pending'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lead_status_live.py", "/app/backend/tests/lead_live_seed.py", "/app/backend/tests/test_lead_timeline.py", "/app/test_reports/pytest/lead_status_live.xml"],
+  "action_items": [
+    "CRITICAL: add `noCache: true` to every polling GET: LeadDetail.jsx api.get(`/my-leads/${id}`, { noCache: true }); MyLeads.jsx api.get('/my-leads', { noCache: true }); AdminLeadJourney.jsx api.get(`/admin/leads/${leadId}/journey`, { noCache: true }); and the AdminLeads load() list and summary calls. Or add my-leads and admin/leads to the NO_CACHE regex in lib/api.js. Then re-run the cross-session live test, which expects a change in 10s or less.",
+    "server.py admin_update_lead: pass the campaign_type to account_label for the push notification title.",
+    "AdminLeads.jsx L62: the useEffect setInterval has no dependency array, so the 20s timer is rebuilt on every render. Use [] with a ref, or use useLivePoll.",
+    "LeadDetail.jsx: setErr('Lead not found') on any poll error is never cleared. One failed poll leaves an error banner above the valid timeline. Only set the error when there is no data, and clear it on success."
+  ],
+  "critical_code_review_comments": [
+    "lib/api.js GET cache (60s TTL) defeats every useLivePoll user unless they pass noCache. This is a systemic risk for any future live feature.",
+    "lead_timeline.build_timeline: setting trade_pending directly (skipping account_opened) marks 'Account opened' as done. That is intended (OPENED includes trade_pending), but there is no in_progress step unless one was set before. That is fine.",
+    "The list row badge testid `lead-account-${l.id}` shares a prefix with the modal buttons `lead-account-${k}`. There is no clash today, but selectors using the prefix [data-testid^=lead-account-] will match both."
+  ],
+  "updated_files": ["/app/backend/tests/test_lead_status_live.py (new)", "/app/backend/tests/lead_live_seed.py (new)", "/app/backend/tests/test_lead_timeline.py (order assertions updated to oldest-first)"],
+  "success_rate": {"backend": "100% (19/19 incl. updated regression)", "frontend": "~80% (all static UI checks pass; cross-session live update within 10s fails)"},
+  "seed_data_creation": "Created a TEST_Del customer, 3 archived TEST_Live campaigns (Lump Sum, First Trade, Account Opening) and TEST_Lead leads directly in the DB. I deleted all of them by id at the end, together with their notifications, transactions and scratch cards. No pre-existing lead was changed. 5 older TEST_Live_* archived campaigns from Sep 2026 were already there; they are not mine and I left them.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_lead_status_live.py tests/test_lead_timeline.py -n 0 -v. For UI: python tests/lead_live_seed.py create writes /tmp/live_ctx.json (customer and admin tokens, lead_by_type). Delete with: python tests/lead_live_seed.py delete. Customer UI: set localStorage rt_token_customer and sessionStorage rt_unlocked_<cust_id>; app lock is disabled by DB for the seeded customer (set app_lock.enabled=false). Admin UI: add_init_script to override navigator.userAgent with a Chrome UA, set localStorage rt_token_admin and rt_gate_admin='1', and sessionStorage rt_unlocked_<admin_id>. Admin gate slug is in db.staff_gates (currently rt-88f959cfe6). A 'Notifications are blocked' dialog pops up a few seconds after load; click 'Later' before clicking buttons. For the live test, PATCH from Python (urllib) while the page is open and poll the DOM for at most 12s.",
+  "rca of the issue": "Reproduced: open /app/my-leads/{id}, then PATCH account_status from another session. Network capture shows only the first GET in 18s, and the DOM does not change. Cause: in lib/api.js the axios adapter returns getCache hits for 60s (GET_TTL_MS). useLivePoll calls api.get with no noCache flag, so each poll is served from memory and new data appears only after the 60s TTL runs out plus the next poll (measured 58-74s). Fix: pass { noCache: true } in the polling calls, or exclude /my-leads and /admin/leads from the cache."
+}

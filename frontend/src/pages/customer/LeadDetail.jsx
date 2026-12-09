@@ -12,7 +12,7 @@ export default function LeadDetail() {
   const { id } = useParams();
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
-  useLivePoll(() => api.get(`/my-leads/${id}`).then(({ data }) => setD(data)).catch(() => setErr("Lead not found")), [id], 8000);
+  useLivePoll(() => api.get(`/my-leads/${id}`, { noCache: true }).then(({ data }) => setD(data)).catch(() => setErr("Lead not found")), [id], 8000);
 
   return (
     <DashboardLayout nav={customerNav} title="Lead Status">

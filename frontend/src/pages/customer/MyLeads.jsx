@@ -20,7 +20,7 @@ export default function MyLeads() {
   const [q, setQ] = useState(params.get("q") || "");
   const [status, setStatus] = useState("");
   const [camp, setCamp] = useState("");
-  useLivePoll(() => api.get("/my-leads").then(({ data }) => setLeads(data)), [], 15000);
+  useLivePoll(() => api.get("/my-leads", { noCache: true }).then(({ data }) => setLeads(data)), [], 15000);
   const count = (k, v) => leads.filter((l) => l[k] === v).length;
   const campaigns = [...new Set(leads.map((l) => l.campaign_name).filter(Boolean))];
   const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");

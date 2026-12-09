@@ -47,11 +47,11 @@ export default function AdminLeads() {
 
   const load = (page = pg.page) => {
     const params = { ...Object.fromEntries(Object.entries(flt).filter(([k, v]) => v && k !== "preset")), page: Number(page) || 1, limit: pg.limit };
-    api.get("/admin/leads", { params }).then(({ data }) => {
+    api.get("/admin/leads", { params, noCache: true }).then(({ data }) => {
       setList(data.items); setPg({ page: data.page, pages: data.pages, total: data.total, limit: data.limit });
       setView((v) => { const fresh = v && data.items.find((x) => x.id === v.id); return fresh ? { ...v, ...fresh } : v; });
     });
-    api.get("/admin/leads/summary").then(({ data }) => setSummary(data));
+    api.get("/admin/leads/summary", { noCache: true }).then(({ data }) => setSummary(data));
   };
   useEffect(() => {
     Promise.all([api.get("/campaigns", { params: { admin_view: true } }), api.get("/campaigns/archived").catch(() => ({ data: [] }))])

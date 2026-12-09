@@ -68,8 +68,8 @@ class TestCustomerDetail:
         assert d["campaign_type"] == "First Trade" and d["payout"] == 500
         assert d["summary"]["state"] == "in_progress"
         keys = [s["key"] for s in d["steps"]]
-        assert keys == ["paid", "trade_done", "account_opened", "submitted"]  # newest first
-        assert d["steps"][-1]["state"] == "done" and d["steps"][-2]["state"] == "current"
+        assert keys == ["submitted", "account_opened", "trade_done", "paid"]  # oldest first (top -> bottom)
+        assert d["steps"][0]["state"] == "done" and d["steps"][1]["state"] == "current"
         assert any(x["key"] == "mobile" for x in d["details"])
         assert "partner" not in d
 
@@ -88,7 +88,7 @@ class TestCustomerDetail:
         assert r.status_code == 200
         d = r.json()
         assert d["summary"]["state"] == "rejected"
-        assert d["steps"][0]["key"] == "rejected" and d["steps"][0]["title"] == "Application rejected"
+        assert d["steps"][-1]["key"] == "rejected" and d["steps"][-1]["title"] == "Application rejected"
 
 
 class TestAdminFlow:
@@ -138,7 +138,7 @@ class TestAdminFlow:
         assert admin.patch(f"{BASE_URL}/api/admin/leads/{lid}", json={"status": "rejected", "reject_reason": "TEST_bad docs"}).status_code == 200
         j = admin.get(f"{BASE_URL}/api/admin/leads/{lid}/journey").json()
         assert j["summary"]["state"] == "rejected" and j["summary"]["subtitle"] == "TEST_bad docs"
-        assert j["steps"][0]["key"] == "rejected" and j["steps"][-1]["key"] == "submitted"
+        assert j["steps"][-1]["key"] == "rejected" and j["steps"][0]["key"] == "submitted"
 
     def test_duplicate_lead(self, admin):
         lid, mobile, _ = _new_lead()
@@ -147,7 +147,7 @@ class TestAdminFlow:
         assert lid2 != lid
         j = admin.get(f"{BASE_URL}/api/admin/leads/{lid2}/journey").json()
         assert j["status"] == "duplicate" and j["summary"]["state"] == "duplicate"
-        assert [s["key"] for s in j["steps"]] == ["duplicate", "submitted"]
+        assert [s["key"] for s in j["steps"]] == ["submitted", "duplicate"]
         assert admin.patch(f"{BASE_URL}/api/admin/leads/{lid2}", json={"status": "approved"}).status_code == 400
 
     def test_journey_404(self, admin):
@@ -165,10 +165,10 @@ class TestBuildTimelineUnit:
     def test_invest_type_labels(self):
         t = lead_timeline.build_timeline({"status": "pending", "account_status": "account_opened", "created_at": "2026-01-01", "updated_at": "2026-01-02"}, {"campaign_type": "SIP"})
         titles = [s["title"] for s in t["steps"]]
-        assert titles == ["Payout credited", "Investment done", "Account opened", "Lead submitted"]
+        assert titles == ["Lead submitted", "Account opened", "Investment done", "Payout credited"]
         assert t["summary"]["subtitle"] == "Investment pending"
 
     def test_account_opening_success_without_trade(self):
         t = lead_timeline.build_timeline({"status": "approved", "account_status": "account_opened", "created_at": "2026-01-01", "updated_at": "2026-01-02"}, {"campaign_type": "Account Opening"})
-        assert [s["key"] for s in t["steps"]] == ["paid", "account_opened", "submitted"]
+        assert [s["key"] for s in t["steps"]] == ["submitted", "account_opened", "paid"]
         assert t["summary"]["state"] == "success"
