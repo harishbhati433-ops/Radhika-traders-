@@ -34,20 +34,24 @@ export function LeadTimeline({ data, compact = false }) {
         <div className="mt-0.5 text-sm text-slate-500" data-testid="lead-summary-subtitle">{s.subtitle}</div>
         {s.state === "success" && data.paid_total > 0 && <div className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700" data-testid="lead-paid-total">₹{Number(data.paid_total).toLocaleString("en-IN")} credited to wallet</div>}
       </div>
-      <ol className="border-t border-slate-100 px-5 py-4">
+      <ol className="border-t border-slate-100 px-5 py-4" data-testid="lead-steps">
         {(data.steps || []).map((st, i) => {
           const last = i === data.steps.length - 1;
+          const next = data.steps[i + 1];
           const Icon = st.state === "danger" ? XCircle : st.state === "done" ? CheckCircle2 : st.state === "current" ? Clock : Circle;
           const col = st.state === "danger" ? "text-rose-500" : st.state === "done" ? "text-emerald-500" : st.state === "current" ? "text-amber-500" : "text-slate-300";
-          const line = st.state === "upcoming" || data.steps[i + 1]?.state === "upcoming" ? "border-dashed border-slate-300" : st.state === "danger" ? "border-rose-300" : "border-emerald-400";
+          const flowing = st.state === "done" && next?.state === "current";
+          const line = flowing ? "rt-track-flow" : st.state === "upcoming" || next?.state === "upcoming" ? "border-l-2 border-dashed border-slate-300" : st.state === "danger" ? "border-l-2 border-rose-300" : "border-l-2 border-emerald-400";
           return (
-            <li key={st.key + i} className="relative flex gap-4" data-testid={`lead-step-${st.key}`}>
+            <li key={st.key + i} className="relative flex gap-4" data-testid={`lead-step-${st.key}`} data-state={st.state}>
               <div className="flex flex-col items-center">
-                <Icon className={`h-6 w-6 shrink-0 ${col}`} fill={st.state === "done" || st.state === "danger" ? "currentColor" : "none"} stroke={st.state === "done" || st.state === "danger" ? "#fff" : "currentColor"} />
-                {!last && <span className={`my-1 w-0 flex-1 border-l-2 ${line}`} style={{ minHeight: compact ? 24 : 40 }} />}
+                <span className={`relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${st.state === "current" ? "rt-step-live" : ""}`}>
+                  <Icon className={`h-6 w-6 ${col}`} fill={st.state === "done" || st.state === "danger" ? "currentColor" : "none"} stroke={st.state === "done" || st.state === "danger" ? "#fff" : "currentColor"} />
+                </span>
+                {!last && <span className={`my-1 flex-1 ${flowing ? "w-1" : "w-0"} ${line}`} style={{ minHeight: compact ? 24 : 40 }} />}
               </div>
               <div className={`${last ? "" : "pb-5"} min-w-0 flex-1`}>
-                <div className={`font-semibold ${st.state === "upcoming" ? "text-slate-400" : "text-slate-900"}`}>{st.title}</div>
+                <div className={`font-semibold ${st.state === "upcoming" ? "text-slate-400" : "text-slate-900"}`}>{st.title}{st.state === "current" && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700" data-testid="lead-step-live-badge">Live</span>}</div>
                 {st.at ? <div className="text-xs text-slate-500">{fmtAt(st.at)}</div> : <div className="text-xs italic text-slate-400">{st.state === "current" ? "Pending" : "Upcoming"}</div>}
                 {!compact && <div className={`mt-1 text-sm ${st.state === "upcoming" ? "text-slate-400" : "text-slate-600"}`}>{st.hint}</div>}
               </div>

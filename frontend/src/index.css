@@ -102,6 +102,26 @@ h1, h2, h3, h4, .font-display { font-family: 'Outfit', system-ui, -apple-system,
 .rt-wa-float svg { animation: rt-wa-shake 3.5s ease-in-out infinite; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: reduce) { .rt-wa-float, .rt-wa-float svg { animation: none; } }
 
+/* Lead journey: flowing dots towards the live step + WhatsApp-style pulse on it */
+@keyframes rt-track-dots { from { background-position: 0 0; } to { background-position: 0 14px; } }
+.rt-track-flow {
+  border-radius: 9999px;
+  background-image: radial-gradient(circle, #10b981 1.6px, transparent 2px);
+  background-size: 4px 7px;
+  background-repeat: repeat-y;
+  background-position: center 0;
+  animation: rt-track-dots 0.9s linear infinite;
+}
+@keyframes rt-step-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(245,158,11,0); }
+  100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); }
+}
+@keyframes rt-step-shake { 0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(-12deg); } 30%, 60% { transform: rotate(12deg); } 75% { transform: rotate(0); } }
+.rt-step-live { animation: rt-step-pulse 1.8s ease-out infinite; background: #fff; }
+.rt-step-live svg { animation: rt-step-shake 3s ease-in-out infinite; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .rt-track-flow, .rt-step-live, .rt-step-live svg { animation: none; } }
+
 @keyframes rt-fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }

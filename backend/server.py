@@ -1514,12 +1514,15 @@ async def create_lead(slug: str, body: LeadIn, request: Request):
 async def my_leads(user: dict = Depends(get_current_user)):
     items = await db.leads.find({"partner_id": user["id"]}).sort("created_at", -1).to_list(2000)
     cids = list({l["campaign_id"] for l in items if l.get("campaign_id")})
-    camps = await db.campaigns.find({"_id": {"$in": [ObjectId(i) for i in cids if ObjectId.is_valid(i)]}}, {"lead_fields": 1}).to_list(len(cids) or 1)
+    camps = await db.campaigns.find({"_id": {"$in": [ObjectId(i) for i in cids if ObjectId.is_valid(i)]}}, {"lead_fields": 1, "campaign_type": 1}).to_list(len(cids) or 1)
     labels = {str(c["_id"]): {f["key"]: f.get("label", f["key"]) for f in c.get("lead_fields", [])} for c in camps}
+    ctypes = {str(c["_id"]): c.get("campaign_type") or "" for c in camps}
     out = []
     for l in items:
         o = lead_out(l)
         lm = labels.get(l.get("campaign_id"), {})
+        o["campaign_type"] = ctypes.get(l.get("campaign_id"), "")
+        o["account_label"] = lead_timeline.account_label(l.get("account_status"), o["campaign_type"])
         o["details"] = [{"key": k, "label": lm.get(k, k.replace("_", " ").title()), "value": v} for k, v in (l.get("data") or {}).items() if v]
         out.append(o)
     return out
@@ -1554,7 +1557,8 @@ async def admin_leads_summary(admin: dict = Depends(require_perm("leads", "view"
     total = sum(r["n"] for r in rows)
     by = lambda key, val: sum(r["n"] for r in rows if r["_id"][key] == val)
     return {"total": total, "approved": by("s", "approved"), "pending": by("s", "pending"), "rejected": by("s", "rejected"),
-            "duplicate": by("s", "duplicate"), "account_opened": by("a", "account_opened"), "trade_done": by("a", "trade_done")}
+            "duplicate": by("s", "duplicate"), "in_progress": by("a", "in_progress"), "account_opened": by("a", "account_opened") + by("a", "account_exists"),
+            "trade_pending": by("a", "trade_pending"), "trade_done": by("a", "trade_done")}
 
 
 def _paged(page: int, limit: int) -> tuple[int, int]:
@@ -1645,7 +1649,7 @@ async def admin_update_lead(lid: str, body: LeadStatusIn, request: Request, admi
             raise HTTPException(status_code=400, detail="Invalid status")
         upd["status"] = body.status
     if body.account_status:
-        if body.account_status not in ("pending", "account_opened", "trade_done", "rejected"):
+        if body.account_status not in lead_timeline.ACCOUNT_STATUSES:
             raise HTTPException(status_code=400, detail="Invalid account status")
         upd["account_status"] = body.account_status
     if body.reject_reason is not None:
@@ -1662,7 +1666,7 @@ async def admin_update_lead(lid: str, body: LeadStatusIn, request: Request, admi
                                amount=float(rewards_info.get("reversed", 0) + rewards_info.get("extra_reversed", 0)),
                                detail=f"Scratch cards cancelled {rewards_info.get('cancelled', 0)} · reward reversed ₹{rewards_info.get('reversed', 0):g} · extra bonus reversed ₹{rewards_info.get('extra_reversed', 0):g}" + (f" · ₹{rewards_info['pending']:g} pending adjustment" if rewards_info.get("pending") else ""))
     if l.get("partner_id") and (body.status or body.account_status):
-        label = (body.account_status or body.status).replace("_", " ")
+        label = lead_timeline.account_label(body.account_status) if body.account_status else body.status.replace("_", " ")
         await push_service.notify_one({"user_id": l["partner_id"], "title": f"Lead {l['lead_id']} {label}",
                                            "body": f"{l.get('customer_name') or 'Customer'} · {l['campaign_name']}" + (f" · {body.reject_reason}" if body.reject_reason else ""),
                                            "link": "/app/my-leads", "type": "lead", "read": False, "created_at": now_iso()})

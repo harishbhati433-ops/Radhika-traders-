@@ -14,11 +14,11 @@ import { toast } from "sonner";
 import { Search, Eye, X, CheckCircle, XCircle, Clock, Users, Building2, Wallet, CalendarDays, Copy, TrendingUp, AlertTriangle } from "lucide-react";
 import { Pager } from "../../components/Pager";
 import { useCan } from "../../lib/perm";
+import { accountLabel, ACCOUNT_TONE, ACCOUNT_STATUSES, accountActions } from "../../lib/leadStatus";
 
-const S_TONE = { pending: "bg-amber-50 text-amber-700 border-amber-200", approved: "bg-emerald-50 text-emerald-700 border-emerald-200", rejected: "bg-rose-50 text-rose-700 border-rose-200", duplicate: "bg-violet-50 text-violet-700 border-violet-200", account_opened: "bg-sky-50 text-sky-700 border-sky-200", trade_done: "bg-indigo-50 text-indigo-700 border-indigo-200" };
-const S_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected", duplicate: "Duplicate", account_opened: "Account Open", trade_done: "Trade Done" };
-const A_LABEL = { pending: "Not Started", account_opened: "Account Open", trade_done: "Trade Done", rejected: "Rejected" };
-const Badge = ({ s, testId, account }) => <span data-testid={testId} className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${S_TONE[s] || "bg-slate-100 text-slate-600"}`}>{account ? (A_LABEL[s] || s) : (S_LABEL[s] || (s || "").replace("_", " "))}</span>;
+const S_TONE = { pending: "bg-amber-50 text-amber-700 border-amber-200", approved: "bg-emerald-50 text-emerald-700 border-emerald-200", rejected: "bg-rose-50 text-rose-700 border-rose-200", duplicate: "bg-violet-50 text-violet-700 border-violet-200" };
+const S_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected", duplicate: "Duplicate" };
+const Badge = ({ s, testId, account, ctype }) => <span data-testid={testId} className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${(account ? ACCOUNT_TONE[s] : S_TONE[s]) || "bg-slate-100 text-slate-600 border-slate-200"}`}>{account ? accountLabel(s, ctype) : (S_LABEL[s] || (s || "").replace("_", " "))}</span>;
 const LABELS = { name: "Name", mobile: "Mobile", email: "Email", pan: "PAN", dob: "DOB", aadhaar: "Aadhaar", bank_account: "Bank A/C", ifsc: "IFSC", upi: "UPI", address: "Address" };
 
 export default function AdminLeads() {
@@ -39,6 +39,7 @@ export default function AdminLeads() {
     catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || "Re-scan failed"); }
   };
   const payoutFor = (cid) => campaigns.find((c) => c.id === cid)?.payout_amount || "";
+  const ctypeFor = (cid) => campaigns.find((c) => c.id === cid)?.campaign_type || "";
   const pickPreset = (k) => {
     if (k === "custom") { setCustomOpen(true); setFlt({ ...flt, preset: "custom" }); return; }
     setCustomOpen(false); const [a, b] = presetRange(k); setFlt({ ...flt, date_from: a, date_to: b, preset: k });
@@ -46,7 +47,10 @@ export default function AdminLeads() {
 
   const load = (page = pg.page) => {
     const params = { ...Object.fromEntries(Object.entries(flt).filter(([k, v]) => v && k !== "preset")), page: Number(page) || 1, limit: pg.limit };
-    api.get("/admin/leads", { params }).then(({ data }) => { setList(data.items); setPg({ page: data.page, pages: data.pages, total: data.total, limit: data.limit }); });
+    api.get("/admin/leads", { params }).then(({ data }) => {
+      setList(data.items); setPg({ page: data.page, pages: data.pages, total: data.total, limit: data.limit });
+      setView((v) => { const fresh = v && data.items.find((x) => x.id === v.id); return fresh ? { ...v, ...fresh } : v; });
+    });
     api.get("/admin/leads/summary").then(({ data }) => setSummary(data));
   };
   useEffect(() => {
@@ -55,6 +59,7 @@ export default function AdminLeads() {
   }, []);
   const campaignLabel = (c) => `${c.offer_name}${c.archived ? " (Archived)" : c.status && c.status !== "live" ? ` (${c.status[0].toUpperCase()}${c.status.slice(1)})` : !c.offer_enabled ? " (Offer OFF)" : ""}`;
   useEffect(() => { const t = setTimeout(() => load(1), 250); return () => clearTimeout(t); }, [flt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setInterval(() => document.visibilityState === "visible" && load(), 20000); return () => clearInterval(t); }); // live refresh without reload
 
   const update = async (l, patch) => {
     if (patch.status === "rejected" || patch.account_status === "rejected") patch.reject_reason = window.prompt("Reject reason (optional):") || "";
@@ -65,8 +70,8 @@ export default function AdminLeads() {
 
   return (
     <DashboardLayout nav={adminNav} title="Leads / Customer Reports">
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" data-testid="lead-summary">
-        {[["total", "Total Leads", Users, "text-slate-700 bg-white"], ["approved", "Approved", CheckCircle, "text-emerald-700 bg-emerald-50"], ["pending", "Pending", Clock, "text-amber-700 bg-amber-50"], ["rejected", "Rejected", XCircle, "text-rose-700 bg-rose-50"], ["duplicate", "Duplicate", Copy, "text-violet-700 bg-violet-50"], ["account_opened", "Account Open", Building2, "text-sky-700 bg-sky-50"], ["trade_done", "Trade Done", TrendingUp, "text-indigo-700 bg-indigo-50"]].map(([k, l, I, cls]) => (
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5 xl:grid-cols-9" data-testid="lead-summary">
+        {[["total", "Total Leads", Users, "text-slate-700 bg-white"], ["approved", "Approved", CheckCircle, "text-emerald-700 bg-emerald-50"], ["pending", "Pending", Clock, "text-amber-700 bg-amber-50"], ["rejected", "Rejected", XCircle, "text-rose-700 bg-rose-50"], ["duplicate", "Duplicate", Copy, "text-violet-700 bg-violet-50"], ["in_progress", "In Progress", Clock, "text-amber-700 bg-amber-50"], ["account_opened", "Account Open", Building2, "text-sky-700 bg-sky-50"], ["trade_pending", "Trade/Invest Pending", TrendingUp, "text-orange-700 bg-orange-50"], ["trade_done", "Trade/Invest Done", TrendingUp, "text-indigo-700 bg-indigo-50"]].map(([k, l, I, cls]) => (
           <div key={k} className={`rounded-2xl border border-slate-200 p-4 ${cls}`} data-testid={`lead-summary-${k}`}><I className="h-4 w-4" /><div className="mt-1 font-mono text-2xl font-bold">{summary[k] ?? 0}</div><div className="text-xs font-semibold">{l}</div></div>
         ))}
       </div>
@@ -82,9 +87,9 @@ export default function AdminLeads() {
         <select data-testid="lead-filter-status" value={flt.status || (flt.account_status ? `acc:${flt.account_status}` : "")} onChange={(e) => { const v = e.target.value; setFlt(v.startsWith("acc:") ? { ...flt, status: "", account_status: v.slice(4) } : { ...flt, status: v, account_status: v ? "" : flt.account_status }); }} className={sel}>
           <option value="">All statuses</option>
           <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="duplicate">Duplicate</option>
-          <option value="acc:account_opened">Account Open</option><option value="acc:trade_done">Trade Done</option>
+          {ACCOUNT_STATUSES.filter((k) => !["pending", "rejected"].includes(k)).map((k) => <option key={k} value={`acc:${k}`}>{accountLabel(k)}</option>)}
         </select>
-        <select data-testid="lead-filter-account" value={flt.account_status} onChange={(e) => setFlt({ ...flt, account_status: e.target.value })} className={sel}><option value="">All account statuses</option><option value="pending">Not Started</option><option value="account_opened">Account Open</option><option value="trade_done">Trade Done</option><option value="rejected">Rejected</option></select>
+        <select data-testid="lead-filter-account" value={flt.account_status} onChange={(e) => setFlt({ ...flt, account_status: e.target.value })} className={sel}><option value="">All account statuses</option>{ACCOUNT_STATUSES.map((k) => <option key={k} value={k}>{accountLabel(k)}</option>)}</select>
         <Input data-testid="lead-filter-ref" placeholder="Publisher / Ref ID" value={flt.ref} onChange={(e) => setFlt({ ...flt, ref: e.target.value })} />
         <div className="flex gap-1"><Input data-testid="lead-filter-from" type="date" value={flt.date_from} onChange={(e) => setFlt({ ...flt, date_from: e.target.value, preset: "custom" })} /><Input data-testid="lead-filter-to" type="date" value={flt.date_to} onChange={(e) => setFlt({ ...flt, date_to: e.target.value, preset: "custom" })} /></div>
       </div>
@@ -120,7 +125,7 @@ export default function AdminLeads() {
                 <td className="p-3"><div className="inline-flex items-center gap-0.5 font-semibold text-slate-900">{l.customer_name || "—"}<CopyValue value={l.customer_name} label="Name" testId={`copy-name-${l.id}`} /></div><div className="mt-1 flex flex-wrap items-center gap-1"><PhoneLink value={l.mobile} /><WhatsAppLink value={l.mobile} name={l.customer_name} testId={`lead-whatsapp-${l.id}`} text={`Namaste ${l.customer_name || ""} ji, Radhika Traders se. Aapke ${l.campaign_name || ""} application ke baare mein baat karni thi.`} /><CopyValue value={l.mobile} label="Mobile" testId={`copy-mobile-${l.id}`} /><EmailLink value={l.email} /><CopyValue value={l.email} label="Email" testId={`copy-email-${l.id}`} /></div></td>
                 <td className="p-3"><CampaignChip name={l.campaign_name} testId={`lead-campaign-${l.id}`} /></td>
                 <td className="p-3"><div className="font-medium text-slate-800">{l.partner_name || "Direct"}</div><div className="font-mono text-[10px] text-slate-400">{l.ref_code}</div></td>
-                <td className="p-3"><div className="flex flex-col gap-1"><Badge s={l.status} testId={`lead-status-${l.id}`} /><Badge s={l.account_status} account />{l.status === "duplicate" && l.duplicate_of && <span className="text-[10px] font-mono text-violet-600" data-testid={`lead-dup-of-${l.id}`}>of {l.duplicate_of}</span>}</div></td>
+                <td className="p-3"><div className="flex flex-col gap-1"><Badge s={l.status} testId={`lead-status-${l.id}`} /><Badge s={l.account_status} account ctype={ctypeFor(l.campaign_id)} testId={`lead-account-${l.id}`} />{l.status === "duplicate" && l.duplicate_of && <span className="text-[10px] font-mono text-violet-600" data-testid={`lead-dup-of-${l.id}`}>of {l.duplicate_of}</span>}</div></td>
                 <td className="p-3 text-xs text-slate-500">{(l.created_at || "").slice(0, 10)}<br /><span className="text-slate-400">upd {(l.updated_at || "").slice(0, 10)}</span></td>
                 <td className="p-3"><button onClick={() => setView(l)} data-testid={`lead-view-${l.id}`} className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"><Eye className="h-3.5 w-3.5" /> View Details</button></td>
               </tr>
@@ -145,7 +150,7 @@ export default function AdminLeads() {
               </div>
             </div>
             <div className="mt-4 rounded-xl border border-slate-200 p-4">
-              <div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-bold uppercase tracking-wider text-red-600">Lead Status</span><Badge s={view.status} testId="lead-view-status" /><span className="ml-2 text-[11px] font-bold uppercase tracking-wider text-red-600">Account</span><Badge s={view.account_status} account testId="lead-view-account" /></div>
+              <div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-bold uppercase tracking-wider text-red-600">Lead Status</span><Badge s={view.status} testId="lead-view-status" /><span className="ml-2 text-[11px] font-bold uppercase tracking-wider text-red-600">Account</span><Badge s={view.account_status} account ctype={ctypeFor(view.campaign_id)} testId="lead-view-account" /></div>
               {view.reject_reason && <div className="mt-2 text-xs text-rose-600">Reason: {view.reject_reason}</div>}
               {view.status === "duplicate" && (
                 <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900" data-testid="lead-duplicate-box">
@@ -162,11 +167,12 @@ export default function AdminLeads() {
                   <button onClick={() => update(view, { status: "rejected" })} data-testid="lead-reject" className="rounded-full bg-rose-500 px-3 py-1.5 text-xs font-bold text-white">Reject Lead</button>
                   <span className="mx-1 border-l border-slate-200" />
                 </>
-                <button onClick={() => update(view, { account_status: "account_opened" })} data-testid="lead-account-opened" className="rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold text-white">Account Open</button>
-                <button onClick={() => update(view, { account_status: "trade_done" })} data-testid="lead-trade-done" className="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">Trade Done</button>
-                <button onClick={() => update(view, { account_status: "pending" })} data-testid="lead-account-reset" className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">Not Started</button>
-                <button onClick={() => update(view, { account_status: "rejected" })} data-testid="lead-account-rejected" className="rounded-full bg-slate-700 px-3 py-1.5 text-xs font-bold text-white">Account Rejected</button>
+                {accountActions(ctypeFor(view.campaign_id)).map(([k, cls]) => (
+                  <button key={k} onClick={() => update(view, { account_status: k })} data-testid={`lead-account-${k}`} disabled={view.account_status === k}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-40 disabled:ring-2 disabled:ring-offset-1 disabled:ring-slate-300 ${cls}`}>{accountLabel(k, ctypeFor(view.campaign_id))}</button>
+                ))}
               </div>}
+              {can.edit && view.status !== "duplicate" && <div className="mt-2 text-[11px] text-slate-400">Account status buttons update the partner's Lead Journey instantly (no refresh needed).</div>}
             </div>
             <AdminLeadJourney leadId={view.id} refreshKey={`${view.status}-${view.account_status}-${view.fund_total || 0}`} />
             {canPay.edit && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4" data-testid="lead-fund-section">

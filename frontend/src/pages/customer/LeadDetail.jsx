@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { customerNav } from "./nav";
 import api, { fileUrl } from "../../lib/api";
+import { useLivePoll } from "../../lib/useLivePoll";
 import { LeadTimeline, ContactButtons } from "../../components/LeadTimeline";
 import { CopyValue } from "../../components/CopyValue";
 import { ArrowLeft, Loader2, IndianRupee } from "lucide-react";
@@ -11,7 +12,7 @@ export default function LeadDetail() {
   const { id } = useParams();
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
-  useEffect(() => { api.get(`/my-leads/${id}`).then(({ data }) => setD(data)).catch(() => setErr("Lead not found")); }, [id]);
+  useLivePoll(() => api.get(`/my-leads/${id}`).then(({ data }) => setD(data)).catch(() => setErr("Lead not found")), [id], 8000);
 
   return (
     <DashboardLayout nav={customerNav} title="Lead Status">
@@ -45,7 +46,7 @@ export default function LeadDetail() {
           </div>
 
           <div>
-            <div className="mb-2 text-sm font-semibold text-slate-500">Lead Status</div>
+            <div className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-500"><span>Lead Status</span><span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-600" data-testid="lead-live-indicator"><span className="rt-live-dot inline-block h-2 w-2 rounded-full bg-emerald-500" /> Live · auto-updates</span></div>
             <LeadTimeline data={d} />
           </div>
 

@@ -9,6 +9,16 @@ TRADE_TYPES = {"First Trade", "Trade", "F&O Trade", "Turnover"}
 INVEST_TYPES = {"SIP", "Lump Sum", "Fund Add"}
 SPECIAL = {"Card Activation": "Card activated", "Loan Disbursal": "Loan disbursed", "Policy Issued": "Policy issued", "App Install": "App installed", "KYC Complete": "KYC completed"}
 
+# account_status values an admin/employee can set. Order = progression.
+ACCOUNT_STATUSES = ("pending", "in_progress", "account_opened", "account_exists", "trade_pending", "trade_done", "rejected")
+OPENED = ("account_opened", "account_exists", "trade_pending", "trade_done")
+
+
+def account_label(st: str, ctype: str = "") -> str:
+    act = "Investment" if ctype in INVEST_TYPES else "Trade"
+    return {"pending": "Not Started", "in_progress": "In Progress", "account_opened": "Account Open", "account_exists": "Account Already Open",
+            "trade_pending": f"{act} Pending", "trade_done": f"{act} Done", "rejected": "Account Rejected"}.get(st or "", (st or "").replace("_", " ").title())
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -48,12 +58,21 @@ def build_timeline(lead: dict, campaign: dict) -> dict:
     if not paid_at and lead.get("fund_history"):
         paid_at = lead["fund_history"][-1].get("at")
     reached = {"submitted": lead.get("created_at")}
-    if acct in ("account_opened", "trade_done") or status == "approved":
-        reached["account_opened"] = _first_at(hist, lambda h: h.get("account_status") in ("account_opened", "trade_done") or h.get("status") == "approved") or lead.get("updated_at")
+    prog_at = _first_at(hist, lambda h: h.get("account_status") == "in_progress")
+    if acct == "in_progress" or (prog_at and acct in OPENED):
+        reached["in_progress"] = prog_at or lead.get("updated_at")
+    if acct in OPENED or status == "approved":
+        reached["account_opened"] = _first_at(hist, lambda h: h.get("account_status") in OPENED or h.get("status") == "approved") or lead.get("updated_at")
     if acct == "trade_done":
         reached["trade_done"] = _first_at(hist, lambda h: h.get("account_status") == "trade_done") or lead.get("updated_at")
     if status == "approved" and (not needs_action or acct == "trade_done"):
         reached["paid"] = paid_at or _first_at(hist, lambda h: h.get("status") == "approved") or lead.get("updated_at")
+
+    if "in_progress" in reached:
+        stages.insert(1, ("in_progress", "Application in progress", "Customer's application/KYC is being processed by the partner."))
+    if acct in OPENED and (acct == "account_exists" or _first_at(hist, lambda h: h.get("account_status") == "account_exists")):
+        act = "Investment" if ctype in INVEST_TYPES else "Trade"
+        stages = [(k, "Account already open", f"Customer already had an account with this partner. {act} is pending.") if k == "account_opened" else (k, t, h) for k, t, h in stages]
 
     items, done_count = [], 0
     for key, title, hint in stages:
@@ -74,10 +93,15 @@ def build_timeline(lead: dict, campaign: dict) -> dict:
         nxt = next((i for i in items if i["state"] == "upcoming"), None)
         if nxt:
             nxt["state"] = "current"
-        pending_label = {"account_opened": "Account opening pending", "trade_done": "Trade pending" if ctype in TRADE_TYPES else "Investment pending", "paid": "Payout pending"}.get(nxt["key"] if nxt else "paid", "In progress")
-        summary = {"state": "in_progress", "title": "In progress", "subtitle": pending_label}
+        act = "Trade" if ctype in TRADE_TYPES else "Investment"
+        pending_label = {"in_progress": "Application in progress", "account_opened": "Account opening pending", "trade_done": f"{act} pending", "paid": "Payout pending"}.get(nxt["key"] if nxt else "paid", "In progress")
+        if acct == "in_progress" and nxt and nxt["key"] == "account_opened":
+            pending_label = "Application in progress · account opening pending"
+        if acct == "trade_pending":
+            pending_label = f"{act} pending"
+        summary = {"state": "in_progress", "title": "In progress", "subtitle": pending_label, "account_label": account_label(acct, ctype)}
 
-    items.reverse()  # newest first, like the reference design
+    # oldest first: the journey reads top → bottom
     payout = campaign.get("payout_amount") or 0
     return {"summary": summary, "steps": items, "campaign_type": ctype, "payout": payout, "paid_total": lead.get("fund_total", 0)}
 
