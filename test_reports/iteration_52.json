@@ -1,0 +1,36 @@
+{
+  "summary": "Tested the three changes, backend and frontend. Backend: 9/9 pytest pass (tests/test_story_delete_proof_expiry.py). (1) Deleting a campaign story returns 200 {ok:true}. The story doc is removed and the campaign gets story_removed_at. A forced sync on GET /api/admin/stories (it always calls force=True) does NOT bring the story back. After PUT /api/campaigns/{id} (edit & save) the story comes back, visible=true. (2) Deleting a manual TEST_ story with uploaded media marks it is_deleted in db.files, and GET /api/files/{path} returns 404 afterwards. Bad or unknown ids return 404. (3) POST /api/cron/stories-cleanup returns 401 with no secret or a wrong one, and 202 with WEBHOOK_CRON_SECRET. The 70-day-old TEST withdrawal got proof_url='' and proof_expired_at, its UTR was kept and its file now 404s. The 5-day-old one was not touched. Frontend (mobile 390x844, admin Stories): Delete button story-delete-{id} is on campaign-story cards. The confirm dialog includes the line about the campaign story not coming back unless the campaign is edited & saved. Confirming removes the card without a reload and shows the 'Story deleted' toast. The toast has class rt-toast, computed touch-action:none and a [data-close-button]. Swiping dismisses it in all 4 directions (down/up/left/right), using both dispatched pointer events and real CDP touch events (data-swipe-out=true, data-swipe-direction matches). Clicking X dismisses it. Admin /admin/withdrawals shows wd-proof-expired-{id} 'Screenshot auto-removed after 60 days'. Customer /app/withdrawals shows 'Payment screenshot expired (kept 60 days)'. Both APIs return proof_expired_at.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "sync_campaign_stories (stories_routes.py ~L97)", "issue": "Resurrection check is story_removed_at >= campaign.updated_at. Anything that bumps campaigns.updated_at brings a deleted story back: PATCH /campaigns/{id}/toggle-offer, PATCH /campaigns/{id}/status (pause → live), DELETE + POST restore, and campaign_schedule auto-apply. The spec only says 'edited/saved'. Decide whether these should count as resurrection triggers; if not, use a dedicated field (e.g. story_reset_at set only in update_campaign)."},
+      {"endpoint": "sync_campaign_stories / hydrate", "issue": "Pre-existing: the sync filter is {status:'live'} with no is_deleted check, and hydrate sets campaign_live = status=='live'. Soft-deleted (archived) campaigns that are still status 'live' (about 37 old TEST_ campaigns in the DB) keep or get campaign stories. These show on the admin Stories page (e.g. TEST_UIBanner, TEST_AutoBanner Updated) and could reach customers if they were republished. Add is_deleted != True to the sync query and to campaign_live."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Toast (mobile, top-center)", "issues": ["Sonner's default close X is small (about 16px) and sits half outside the top-left corner of the toast, over the header logo. It is a hard touch target on mobile. Consider making it larger or moving it to the right (e.g. via classNames.closeButton)."]},
+      {"screen": "Admin Withdrawals", "issues": ["Pre-existing: the From/To filters use the browser's native date input (mm/dd/yyyy) instead of the shadcn calendar."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_story_delete_proof_expiry.py", "/app/test_reports/pytest/iter52.xml"],
+  "action_items": [
+    "Optional: decide whether toggle-offer, status-live, restore and schedule changes should bring a deleted campaign story back. Today they do, because each one bumps updated_at.",
+    "Optional: exclude soft-deleted campaigns (is_deleted:true) from sync_campaign_stories and from the campaign_live calculation.",
+    "Optional: make the toast close button bigger and easier to tap on mobile."
+  ],
+  "critical_code_review_comments": [
+    "cleanup_payment_proofs compares ISO strings (paid_at < cutoff). This works because both use now_iso() (+00:00). Any paid_at stored in another format, e.g. with a 'Z' suffix or a naive datetime, would be compared wrongly.",
+    "cleanup_payment_proofs loops over every matching withdrawal with one update per document and no limit. That is fine at the current scale.",
+    "delete_story sets story_removed_at even when the campaign is not live. Harmless.",
+    "The run_cron test truly expired 10 pre-existing paid-withdrawal screenshots older than 60 days (preview test data from Sep/Oct 2026: testcust@example.com and deleted test users). This is the intended feature behaviour, but those proofs cannot be restored."
+  ],
+  "updated_files": ["/app/backend/tests/test_story_delete_proof_expiry.py"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100%"},
+  "seed_data_creation": "All throwaway data was created and then removed: TEST_StoryDel_* and TEST_UIStoryDel campaigns plus their stories, about 9 TEST_UI manual stories (deleted through the UI), and TEST_wd_* withdrawals. The uploaded test proof file was marked is_deleted. No pre-existing real campaign story was deleted. Side effect: the cron run expired the proofs of 10 pre-existing paid withdrawals older than 60 days (feature behaviour, now shown as 'expired' in the UI).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin token: tests/helpers_deletion.admin_token() (2FA bypass). The admin gate slug comes from db.staff_gates (currently rt-88f959cfe6), not the rt-control-hb27 in the credentials file. Browser: inject localStorage rt_token_admin + rt_gate_admin=1 and sessionStorage rt_unlocked_<adminId>, with a Chrome UA. Run pytest with '-n 0' for module-scoped fixtures. For toast swipe tests, use element handles (query_selector), not re-resolving locators, and swipe from x+30 inside the toast. One early run that swiped from the toast centre 600ms after it appeared did not dismiss on a down-swipe. It did not happen again in 6 later runs (pointer and real touch, all directions), so it is treated as a test artifact."
+}
