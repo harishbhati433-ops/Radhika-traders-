@@ -1,0 +1,22 @@
+{
+  "summary": "Tested only the frontend of the Admin Withdrawals layout fix (Playwright, Chrome UA, admin logged in through gate rt-88f959cfe6 + trusted device + PIN 2580). Mobile 390x844, Pending tab, TEST_ withdrawal of Rs.552 (Bank, Federal Bank / SRI GANGANAGAR): the card is stacked (flex-col). wd-amount shows '552' at 24px, fully inside the card and topmost at its centre point. The Approve, Mark Paid and Reject buttons sit in wd-actions below the payout box: buttons y=582, amount bottom=265, no overlap. No horizontal scroll (scrollWidth 390). wd-copy-bank and wd-copy-branch exist; clicking them shows the toasts 'Bank name copied' and 'Branch copied', and the clipboard holds 'Federal Bank' and 'SRI GANGANAGAR'. In privacy mode the branch and its copy button are hidden but the bank copy button stays. Desktop 1280: the card is a row (flex-direction row), with the actions on the right (x=948) and their top level with the amount (y=358). All passed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin Withdrawals mobile card", "issues": ["Cosmetic: when the email wraps to the next line, the '·' separator is left dangling at the end of the customer-name line (e.g. 'TEST_Mobile Customer ·'). Optional: show the email on its own line on mobile, or hide the dot below sm."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/prep_wd_mobile_ui.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "PayoutDetails copy handlers call navigator.clipboard.writeText without await or catch and show the success toast straight away, so a clipboard failure (permission denied, or an insecure context in some PWA webviews) still says 'copied'. Optional: await it, then show the toast or an error toast. The same applies to the Row copy."
+  ],
+  "updated_files": ["/app/backend/tests/prep_wd_mobile_ui.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "Inserted 1 TEST_ withdrawal directly in Mongo (user_email test_wdmobile@example.com, Rs.552, pending, payout_info bank_name 'Federal Bank', branch 'SRI GANGANAGAR'). Created 1 admin trusted device through the 2FA verify API. Both were deleted by id/token_hash afterwards; withdrawal count is back to 35. Logging in with 2FA emailed an OTP to the admin address (expected, per the credentials doc).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use backend/tests/prep_wd_mobile_ui.py prep|cleanup: it seeds a TEST_ withdrawal and a trusted-device token, saved in /tmp/wd_mobile_state.json. In the browser, set localStorage rt_admin_trusted_device through an init script, open /rt-88f959cfe6 with a Chrome UA, log in, then unlock with PIN 2580 (unlock-pin-key-N). A PushPrompt dialog (data-testid push-prompt) blocks clicks after login; dismiss it with push-prompt-later."
+}
