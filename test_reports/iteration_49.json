@@ -1,0 +1,24 @@
+{
+  "summary": "Checked that scratch cards already issued stay valid after admin turns the switches OFF. Backend: 5/5 pytest tests pass on a throwaway TEST_ customer. With both switches ON, a real PATCH /api/admin/leads/{id} approval issued a bonus card (₹25 = 5% of ₹500) and an extra card (₹10 fixed). After PUT scratch_enabled=false and extra_bonus_enabled=false, both cards were still status 'issued' and active=true in the API and in the database. Approving a second lead while OFF issued no new cards (count stayed 2). Scratching the bonus card while OFF returned 200 with ₹25, and locked remaining dropped by 25. Scratching the extra card returned 200 with ₹10, created a lead_extra_bonus credit and raised the wallet by 10. Scratching it again returned 400. Frontend (390x844 mobile, customer dashboard, switches OFF, two issued cards): scratch-cards-section renders with '2 new', scratch-still-valid-note shows, scratch-festival-banner is absent, and the rule text uses the OFF wording. Scratching by drag moved ₹ to Main Wallet (balance ₹15, locked ₹45/₹50) and each card became a scratch-done chip. Settings were restored to the original values and all TEST_ data was deleted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ScratchCards.jsx ScratchCard", "issue": "One continuous drag scratched both cards. When the first card is revealed, load() re-renders the list and the next issued card moves under the pointer. The mouse button is still down, so the same drag scratches that card too. Not a data bug (both credits are legit), but the user may not see the second reveal. Possible fix: ignore pointer moves until a new pointerdown on that card.", "selector": "[data-testid^=scratch-canvas-]", "priority": "LOW"},
+      {"component": "Customer dashboard", "issue": "After scratching, the drag selected page text (orange highlight on the section and wallet cards). Possible fix: add select-none / touch-none on the scratch section wrapper.", "selector": "[data-testid=scratch-cards-section]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_scratch_survive_off.py", "/app/test_reports/pytest/pytest_iter49.xml", "/app/backend/tests/ui_seed_rewards.py"],
+  "action_items": ["Optional, LOW: stop the drag from carrying over to the next card after a reveal, and stop text selection during scratching."],
+  "critical_code_review_comments": [
+    "rewards.py scratch endpoint does not check settings, which is correct: issued cards survive OFF.",
+    "If a bonus card is scratched after the locked balance is used up, scratch cancels the card and returns 400. This is expected, but the card disappears without the customer getting anything. Consider explaining this in the UI."
+  ],
+  "updated_files": ["/app/backend/tests/test_scratch_survive_off.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "TEST_ customers, a locked bonus, 2 TEST_SO leads and scratch cards were created during the run. All were deleted by id. Admin reward settings restored to extra OFF (fixed ₹10, 5%), scratch ON (percent 5, amount 20, min 10, max 50).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_scratch_survive_off.py -n 0 -v. It snapshots the settings and restores them in teardown. For the UI: python tests/ui_seed_rewards.py create, then put the customer JWT in localStorage rt_token_customer and open /app/dashboard (app lock off, no gate needed). Clean up with ui_seed_rewards.py delete <uid>."
+}
