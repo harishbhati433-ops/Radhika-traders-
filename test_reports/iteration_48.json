@@ -1,0 +1,35 @@
+{
+  "summary": "Reward rules (signup bonus / scratch / festival extra bonus) bug fix verified end-to-end. Backend: 10/10 pytest pass (reward_rules in /api/settings/public & /api/scratch-cards, scratch_percent 7 -> '7%' in en+hi, fixed/range/scratch-off rule text, extra ON/OFF reflected, validation 400s, customer 403 on admin PUT, scratching bonus + extra card on a throwaway TEST_ customer). Frontend: signup-bonus-rule shows 5% and no 'first lead' wording; dashboard scratch-rule-text dynamic; scratch-festival-banner absent when OFF, appears when ON, gone after OFF; scratch-kind-bonus/extra badges render; bonus-wallet-card note uses rule text; admin rw-extra-toggle and rw-scratch-pct/rw-scratch-save update public rules live. All admin reward settings restored to original (extra OFF, fixed ₹10, scratch percent 5%, enabled).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "server.py lock_signup_bonus (~L2001)", "issue": "Locked signup-bonus transaction description is still 'Signup Bonus — unlocks to Main Wallet after your first approved lead' — visible in customer Wallet transaction history (existing users e.g. scratchtest have it). Stale wording contradicts new rule. Also unlock_signup_bonus (~L2063-2067) still uses 'first lead approved' text/notification (legacy path)."},
+      {"endpoint": "rewards.reward_rules / GET /api/scratch-cards", "issue": "Rule text embeds the CURRENT global signup_bonus amount ('Your ₹20 Signup Bonus...'), not the customer's own locked amount. A customer who signed up when bonus was ₹200/₹50 sees 'Your ₹20 Signup Bonus' next to 'Locked left ₹50/₹50' — confusing. For /scratch-cards (per-user) pass locked_summary total instead of settings.signup_bonus; BonusWalletCard also uses public (global) rule."},
+      {"endpoint": "review_request", "issue": "Request says PATCH /api/admin/rewards/settings; actual endpoint is PUT (works fine)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Customer dashboard Scratch Cards", "issues": ["'SIGNUP BONUS' badge wraps to two lines inside the narrow w-44 card header next to truncated 'LEAD ...' text; consider shorter label or whitespace-nowrap"]},
+      {"screen": "Admin Rewards card", "issues": ["rw-extra-toggle / rw-scratch-toggle are plain buttons without aria-checked/role=switch (accessibility)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_reward_rules.py", "/app/backend/tests/test_reward_scratch_flow.py", "/app/backend/tests/ui_seed_rewards.py", "/app/test_reports/pytest/pytest_iter48.xml"],
+  "action_items": [
+    "Update locked signup-bonus txn description in server.py lock_signup_bonus (and legacy unlock texts) to match the scratch-card rule (optionally migrate existing locked txn descriptions)",
+    "Use the customer's own locked bonus total in rule text for per-user surfaces (scratch-cards rules, BonusWalletCard) instead of global signup_bonus"
+  ],
+  "critical_code_review_comments": [
+    "reward_rules is a clean single source; good that assistant prompt uses it.",
+    "ScratchCards section returns null when user has no issued/scratched cards, so festival banner is never shown to customers without cards — they won't learn the festival offer from the dashboard (only signup page/assistant). Consider showing the banner standalone when extra_bonus_enabled.",
+    "my_cards reads db.settings directly while other paths use get_settings(); keep consistent."
+  ],
+  "updated_files": ["/app/backend/tests/test_reward_rules.py", "/app/backend/tests/test_reward_scratch_flow.py", "/app/backend/tests/ui_seed_rewards.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Temporary TEST_ customers (test_del_*) with locked ₹50 bonus + issued bonus/extra cards were created and deleted by id. No remaining test data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin rewards endpoint is PUT /api/admin/rewards/settings. Original settings: extra_bonus_enabled False, mode fixed ₹10/5%, scratch_enabled True, percent 5, amount 20, min 10, max 50; signup_bonus ₹20. testcust has no scratch cards (section hidden) — use tests/ui_seed_rewards.py create|delete <uid> for a UI user (app lock disabled). Admin UI: gate slug from db.staff_gates, set navigator.userAgent via add_init_script, put token in localStorage rt_token_admin, PIN 2580, dismiss 'Notifications are blocked' dialog via 'Later'. Use wait_until=domcontentloaded (networkidle never settles). Run pytest with -o addopts=\"\"."
+}

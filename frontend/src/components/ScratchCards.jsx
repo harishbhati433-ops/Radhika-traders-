@@ -94,6 +94,7 @@ export function ScratchCards({ onScratched, collapsible = false }) {
         </div>
       )}
       {showBody && <>
+        {issued.length > 0 && !rules.scratch_enabled && <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800" data-testid="scratch-still-valid-note">Aapke mile hue cards hamesha valid hain — kabhi bhi scratch karke claim karein.</div>}
         {issued.length > 0 && <div className="mt-4 flex gap-3 overflow-x-auto pb-2 rt-scroll">{issued.map((c) => <ScratchCard key={c.id} card={c} onDone={(r) => { load(); onScratched?.(r); }} />)}</div>}
         {issued.length === 0 && <div className="mt-3 text-xs text-slate-500" data-testid="scratch-none-pending">Abhi koi naya card nahi — agli approved lead par milega.</div>}
         {done.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{done.map((c) => <span key={c.id} data-testid={`scratch-done-${c.id}`} className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">₹{c.amount} · {c.lead_ref}</span>)}</div>}
