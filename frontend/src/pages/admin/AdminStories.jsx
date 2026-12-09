@@ -150,7 +150,7 @@ function StoryCard({ s, onEdit, onPatch, onDelete, onViewers }) {
           {s.kind !== "campaign" && <button type="button" onClick={() => onEdit(s)} className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-700" data-testid={`story-edit-${s.id}`}><Pencil className="h-3 w-3" /> Edit</button>}
           <button type="button" onClick={() => onPatch(s, { active: !s.active })} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold ${s.active ? "border-slate-200 text-slate-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`} data-testid={`story-toggle-${s.id}`}><Power className="h-3 w-3" /> {s.active ? "Deactivate" : "Activate"}</button>
           {s.expired && s.active && <button type="button" onClick={() => onPatch(s, { republish: true })} className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-800" data-testid={`story-republish-${s.id}`}><RefreshCw className="h-3 w-3" /> Republish</button>}
-          {s.kind !== "campaign" && <button type="button" onClick={() => onDelete(s)} className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-3 py-1 text-[11px] font-semibold text-rose-700" data-testid={`story-delete-${s.id}`}><Trash2 className="h-3 w-3" /> Delete</button>}
+          <button type="button" onClick={() => onDelete(s)} className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-3 py-1 text-[11px] font-semibold text-rose-700" data-testid={`story-delete-${s.id}`}><Trash2 className="h-3 w-3" /> Delete</button>
         </div>
       </div>
     </div>
@@ -183,15 +183,15 @@ export default function AdminStories() {
       </section>
       <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4" data-testid="stories-campaign-section">
         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"><Sparkles className="h-5 w-5 text-emerald-600" /> Automatic Live Campaign Stories <span className="text-sm font-normal text-slate-500">({data?.campaign.filter((s) => s.visible).length ?? 0} showing)</span></h2>
-        <p className="mb-3 mt-1 text-xs text-slate-600">Every live campaign gets a story automatically using its existing poster/logo and details (no duplicate uploads). It updates when the campaign is edited and disappears when the campaign is paused/closed. The 24h expiry checkbox applies here too; a campaign that goes live again gets a fresh story.</p>
-        <div className="grid gap-3 lg:grid-cols-2" data-testid="stories-campaign-list">{data?.campaign.map((s) => <StoryCard key={s.id} s={s} onEdit={() => {}} onPatch={patch} onDelete={() => {}} onViewers={setViewers} />)}</div>
+        <p className="mb-3 mt-1 text-xs text-slate-600">Every live campaign gets a story automatically using its existing poster/logo and details (no duplicate uploads). It updates when the campaign is edited and disappears when the campaign is paused/closed. The 24h expiry checkbox applies here too; a campaign that goes live again gets a fresh story. You can also delete any campaign story — it stays deleted until that campaign is edited & saved again.</p>
+        <div className="grid gap-3 lg:grid-cols-2" data-testid="stories-campaign-list">{data?.campaign.map((s) => <StoryCard key={s.id} s={s} onEdit={() => {}} onPatch={patch} onDelete={setConfirm} onViewers={setViewers} />)}</div>
       </section>
       {viewers && <StoryViewersDialog story={viewers} onClose={() => setViewers(null)} />}
       {confirm && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" data-testid="story-delete-confirm">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5">
             <h3 className="font-display text-lg font-bold text-slate-900">Delete this story?</h3>
-            <p className="mt-1 text-sm text-slate-600">"{confirm.title || confirm.category}" will be removed from all customers immediately, along with its media file and viewer records.</p>
+            <p className="mt-1 text-sm text-slate-600">"{confirm.title || confirm.company || confirm.category}" will be removed from all customers immediately, along with its media file and viewer records.{confirm.kind === "campaign" && " This campaign's automatic story will not come back unless you edit & save the campaign again."}</p>
             <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setConfirm(null)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold" data-testid="story-delete-cancel">Cancel</button><button type="button" onClick={del} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-bold text-white" data-testid="story-delete-confirm-btn">Delete</button></div>
           </div>
         </div>,

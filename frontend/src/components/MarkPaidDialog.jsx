@@ -21,7 +21,7 @@ export function MarkPaidDialog({ w, onClose, onConfirm }) {
         <h3 className="font-display text-lg font-bold text-slate-900">Mark ₹{w.amount} as Paid</h3>
         <p className="mt-1 text-xs text-slate-500">To {w.user_name} · {w.method} · {w.details}. Upload the payment screenshot — it will be emailed to the customer and shown in their dashboard.</p>
         <div className="mt-4 space-y-4">
-          <ImageUpload label="Payment screenshot (proof)" value={proof} onChange={setProof} testId="paid-proof-upload" />
+          <ImageUpload label="Payment screenshot (proof) — auto-deleted after 60 days" value={proof} onChange={setProof} testId="paid-proof-upload" />
           <div><Label>UTR / Transaction ID (optional)</Label><Input data-testid="paid-utr" value={utr} onChange={(e) => setUtr(e.target.value)} placeholder="e.g. 4257XXXXXXXX" className="mt-1.5" /></div>
         </div>
         <div className="mt-6 flex justify-end gap-2">

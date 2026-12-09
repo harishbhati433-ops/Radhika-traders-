@@ -34,7 +34,7 @@ from auth_utils import (
 import email_service
 import lead_timeline
 from email_service import send_otp_email, send_payment_email, send_campaign_live_email, send_campaign_status_email, campaign_live_html, campaign_status_html, send_broadcast_email, send_welcome_email, welcome_letter_paragraphs, send_report_email, send_admin_withdrawal_alert, send_email, _wrap
-from storage_service import init_storage, put_object, get_object, cache_object, APP_NAME
+from storage_service import init_storage, put_object, get_object, cache_object, delete_object, APP_NAME
 from share_kit import qr_png, poster_png
 from xlsx_util import xlsx_bytes
 from rbac import make_require_perm, make_log_activity, has_perm
@@ -3851,7 +3851,27 @@ async def announce_story(story: dict):
                                     "channels": ["in_app", "push"], "created_at": now_iso()})
 
 
-_stories_router = build_stories_router(db, require_perm, get_current_user, log_activity, announce=announce_story)
+PROOF_RETENTION_DAYS = 60
+
+
+async def cleanup_payment_proofs():
+    """Payment screenshots are only needed briefly for dispute handling; drop the file after PROOF_RETENTION_DAYS (UTR stays)."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=PROOF_RETENTION_DAYS)).isoformat()
+    cur = db.withdrawals.find({"status": "paid", "proof_url": {"$regex": "^/api/files/"}, "paid_at": {"$lt": cutoff}}, {"proof_url": 1})
+    n = 0
+    async for w in cur:
+        path = w["proof_url"][len("/api/files/"):]
+        await db.files.update_one({"storage_path": path}, {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
+        try:
+            await asyncio.to_thread(delete_object, path)
+        except Exception as e:
+            logger.warning("proof delete failed for %s: %s", path, e)
+        await db.withdrawals.update_one({"_id": w["_id"]}, {"$set": {"proof_url": "", "proof_expired_at": now_iso()}})
+        n += 1
+    logger.info("payment proof cleanup: %d screenshot(s) expired", n)
+
+
+_stories_router = build_stories_router(db, require_perm, get_current_user, log_activity, announce=announce_story, extra_cleanup=cleanup_payment_proofs)
 api.include_router(_stories_router)
 api.include_router(build_employee_kyc_router(db, require_admin, _emp_router.require_employee, log_activity, pan_error, aadhaar_error, lookup_ifsc_info))
 from app_lock_routes import build_app_lock_router  # noqa: E402

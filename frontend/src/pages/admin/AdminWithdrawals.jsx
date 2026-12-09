@@ -104,10 +104,10 @@ export default function AdminWithdrawals() {
               <div className="text-sm font-semibold text-slate-700">{privacy ? maskName(w.user_name) : w.user_name} <span className="font-normal text-slate-400">· {privacy ? maskEmail(w.user_email) : w.user_email}</span></div>
               <div className="text-xs text-slate-500">Requested {(w.created_at || "").slice(0, 10)} · <span className="font-mono" data-testid={`wd-id-${w.id}`}>WD-{w.id.slice(0, 8)}</span></div>
               {w.admin_note && <div className="text-xs text-rose-500">Note: {w.admin_note}</div>}
-              {w.status === "paid" && (w.proof_url || w.utr) && (
+              {w.status === "paid" && (w.proof_url || w.utr || w.proof_expired_at) && (
                 <div className="mt-1 flex items-center gap-2 text-xs text-emerald-700">
                   <Receipt className="h-3.5 w-3.5" /> {w.utr && <span>UTR {w.utr}</span>}
-                  {w.proof_url && <a href={fileUrl(w.proof_url)} target="_blank" rel="noreferrer" className="font-semibold underline" data-testid={`wd-proof-link-${w.id}`}>View proof</a>}
+                  {w.proof_url && <a href={fileUrl(w.proof_url)} target="_blank" rel="noreferrer" className="font-semibold underline" data-testid={`wd-proof-link-${w.id}`}>View proof</a>}{!w.proof_url && w.proof_expired_at && <span className="text-slate-400" data-testid={`wd-proof-expired-${w.id}`}>Screenshot auto-removed after 60 days</span>}
                 </div>
               )}
               <PayoutDetails w={w} privacy={privacy} />

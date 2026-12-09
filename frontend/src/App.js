@@ -168,7 +168,7 @@ function MaintenanceRoute() {
 function App() {
   return (
     <AuthProvider>
-      <Toaster position={window.matchMedia("(min-width: 768px)").matches ? "bottom-center" : "top-center"} richColors />
+      <Toaster position={window.matchMedia("(min-width: 768px)").matches ? "bottom-center" : "top-center"} richColors closeButton swipeDirections={["left", "right", "top", "bottom"]} toastOptions={{ classNames: { toast: "rt-toast" } }} />
       <BrowserRouter>
         <RouteSeo />
         <ScrollToTop />

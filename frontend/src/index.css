@@ -122,6 +122,10 @@ h1, h2, h3, h4, .font-display { font-family: 'Outfit', system-ui, -apple-system,
 .rt-step-live svg { animation: rt-step-shake 3s ease-in-out infinite; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: reduce) { .rt-track-flow, .rt-step-live, .rt-step-live svg { animation: none; } }
 
+/* Toasts: swipe-to-dismiss in any direction must win over page scroll / pull-to-refresh */
+[data-sonner-toast].rt-toast { touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+[data-sonner-toast].rt-toast[data-swiping="true"] { cursor: grabbing; }
+
 @keyframes rt-fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }

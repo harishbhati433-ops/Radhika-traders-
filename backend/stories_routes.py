@@ -78,7 +78,7 @@ def is_expired(s: dict, at: Optional[datetime] = None) -> bool:
     return bool(e and e <= (at or now()))
 
 
-def build_router(db, require_perm, get_current_user, log_activity, announce=None) -> APIRouter:
+def build_router(db, require_perm, get_current_user, log_activity, announce=None, extra_cleanup=None) -> APIRouter:
     r = APIRouter()
     manage = require_perm("campaigns", "edit")
     view_mgmt = require_perm("campaigns", "view")
@@ -99,10 +99,12 @@ def build_router(db, require_perm, get_current_user, log_activity, announce=None
         if not force and time.monotonic() - last_sync["at"] < 60:
             return
         last_sync["at"] = time.monotonic()
-        live = await db.campaigns.find({"status": "live"}, {"_id": 1, "offer_name": 1, "updated_at": 1}).to_list(500)
+        live = await db.campaigns.find({"status": "live"}, {"_id": 1, "offer_name": 1, "updated_at": 1, "story_removed_at": 1}).to_list(500)
         live_ids = {str(c["_id"]) for c in live}
         for c in live:
             cid = str(c["_id"])
+            if c.get("story_removed_at") and c["story_removed_at"] >= (c.get("updated_at") or ""):
+                continue  # admin deleted this campaign's story; it comes back only if the campaign is edited/saved again
             try:
                 res = await db.stories.update_one({"kind": "campaign", "campaign_id": cid},
                                                   {"$setOnInsert": {"kind": "campaign", "campaign_id": cid, "category": "Live Campaigns", "auto_expire": True, "active": True,
@@ -465,14 +467,14 @@ def build_router(db, require_perm, get_current_user, log_activity, announce=None
         s = await db.stories.find_one({"_id": ObjectId(sid)})
         if not s:
             raise HTTPException(status_code=404, detail="Story not found")
-        if s.get("kind") == "campaign":
-            raise HTTPException(status_code=400, detail="Campaign stories follow the campaign — pause/close the campaign or deactivate the story instead")
+        if s.get("kind") == "campaign" and ObjectId.is_valid(s.get("campaign_id", "")):
+            await db.campaigns.update_one({"_id": ObjectId(s["campaign_id"])}, {"$set": {"story_removed_at": iso(now())}})
         await db.stories.delete_one({"_id": s["_id"]})
         await db.story_views.delete_many({"story_id": sid})
         await db.story_reactions.delete_many({"story_id": sid})
         await _delete_media(s.get("media_path", ""))
         await _delete_media(s.get("thumb_path", ""))
-        await log_activity(admin, "story_deleted", request, entity_type="story", entity_id=sid, entity_label=s.get("title", ""))
+        await log_activity(admin, "story_deleted", request, entity_type="story", entity_id=sid, entity_label=s.get("title", "") or s.get("campaign_id", ""), detail=s.get("kind", "manual"))
         return {"ok": True}
 
     @r.get("/admin/stories/{sid}/viewers")
@@ -511,6 +513,11 @@ def build_router(db, require_perm, get_current_user, log_activity, announce=None
                 await _delete_media(s.get("thumb_path", ""))
                 n += 1
         logger.info("stories cleanup: removed media of %d expired stories", n)
+        if extra_cleanup:
+            try:
+                await extra_cleanup()
+            except Exception as e:
+                logger.warning("extra cleanup failed: %s", e)
 
     @r.post("/cron/stories-cleanup", status_code=202)
     async def cron_cleanup(request: Request, background: BackgroundTasks):
